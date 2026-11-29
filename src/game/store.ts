@@ -53,6 +53,8 @@ export interface Settings {
   cards: boolean;
   /** Skip qualifying: the grid is drawn at random. */
   skipQuali: boolean;
+  /** Test: draw the race in 3D. */
+  view3d?: boolean;
 }
 // "-v3": the cards are on by default since build 3 (older saved options had them off)
 const SETTINGS_KEY = 'pitwall-settings-v3';

@@ -83,6 +83,13 @@ export class TrackView {
   private lastEvent = 0;
   /** Where each car was drawn last frame (world coordinates), for tapping a car. */
   private drawn: { id: string; p: [number, number] }[] = [];
+  /** Cars and safety car of the last frame, for the 3D view (same world coordinates). */
+  frame3d: { cars: { id: string; x: number; y: number; a: number; color: string; num: number; mine: boolean; alpha: number }[]; sc: { x: number; y: number; a: number; look: 'silver' | 'green' } | null } = {
+    cars: [],
+    sc: null,
+  };
+  /** Counts up whenever the track geometry is rebuilt (canvas resized). */
+  geoVersion = 0;
 
   /** The car under a tap at canvas position (x, y) in CSS px, or null. */
   carAt(x: number, y: number): string | null {
@@ -164,6 +171,25 @@ export class TrackView {
       return sum + Math.hypot(q[0] - p[0], q[1] - p[1]);
     }, 0);
     this.placeDecos();
+    this.geoVersion++;
+  }
+
+  /** The track geometry for the 3D view (world coordinates = this view's pixels at zoom 1). */
+  world3d() {
+    return {
+      pts: this.scr,
+      nrm: this.nrm,
+      tw: this.tw,
+      w: this.w,
+      h: this.h,
+      decos: this.decos,
+      pitLat: this.pitLat,
+      pitFrom: PIT_FROM,
+      pitTo: PIT_TO,
+      kerbs: [...this.track.corners, ...this.track.bends].map((c) => [c.at - 0.025, c.at + 0.025] as [number, number]),
+      carLen: this.carLen,
+      xy: (f: number, lat = 0) => this.xy(f, lat),
+    };
   }
 
   /** Track heading (radians) at lap fraction f. */
@@ -587,12 +613,15 @@ export class TrackView {
     c.scale(this.cam.z, this.cam.z);
     c.translate(-this.cam.x, -this.cam.y);
     this.drawTrack(race.wetness, true, true);
+    this.frame3d = { cars: [], sc: null };
     for (const car of cars) {
       const [x, y] = pos.get(car.id)!;
       const f = car.status === 'pit' ? dist(car) : shown(car);
       // nose turned a little towards where the car is heading sideways
       const steer = car.status === 'running' ? (((target.get(car.id) ?? 0) - (this.lat.get(car.id) ?? 0)) / this.tw) * 0.6 : 0;
-      this.drawCar(x, y, car.color, String(car.num), mine(car), car.status === 'finished' ? 0.45 : 1, this.heading(f) + steer);
+      const alpha = car.status === 'finished' ? 0.45 : 1;
+      this.drawCar(x, y, car.color, String(car.num), mine(car), alpha, this.heading(f) + steer);
+      this.frame3d.cars.push({ id: car.id, x, y, a: this.heading(f) + steer, color: car.color, num: car.num, mine: mine(car), alpha });
     }
     if (race.safetyCar.active) {
       const lead = cars.filter((x) => x.status === 'running').reduce((m, x) => Math.max(m, dist(x)), -Infinity);
@@ -600,6 +629,7 @@ export class TrackView {
         const [x, y] = this.xy(lead + 0.018, 0);
         // a GT sports car with a light bar; silver or green, taking turns race by race (like in F1)
         drawSafetyCar(c, x, y, this.heading(lead + 0.018), this.carLen * 1.05, race.seed % 2 ? 'green' : 'silver', performance.now());
+        this.frame3d.sc = { x, y, a: this.heading(lead + 0.018), look: race.seed % 2 ? 'green' : 'silver' };
         this.drawLabel(x, y, 'SC', false);
       }
     }

@@ -224,6 +224,13 @@ multiplayer the server holds the race until the lights are green, so everybody s
 - A car never drives through the car ahead: it only gets past by winning a duel (or past a car that
   is losing time after a mistake). A pass never jumps over a third car.
 
+### 7.7c 3D view (test option)
+Options → "3D view (test)": the race is drawn in 3D with three.js (loaded only when the option is
+on). The 2D view keeps running underneath and works out every car's position; the 3D view draws the
+same track, scenery and cars: a tilted camera over the whole track, a chase camera behind a followed
+car. Cars, grandstands, garages, tyre stacks and trees are simple shapes made in code (no downloads).
+Off by default; easy to remove again if it is not wanted.
+
 ### 7.8 Options: driver cards and skipping qualifying
 Two switches in the main menu (saved on the phone). The driver cards are on by default; in
 multiplayer the host switches them on or off in the lobby (each player picks on their own phone,
