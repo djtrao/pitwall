@@ -24,6 +24,8 @@ import { DuelView } from '../ui/duelview';
 import { pitRating, runPitGame } from '../ui/pitgame';
 import { TrackView } from '../ui/trackview';
 import { icon, play } from '../ui/assets';
+import { loadSettings } from '../game/store';
+import type { Track3D } from '../ui/track3d';
 
 const TICK = 0.1; // real seconds per simulation tick (same as the server later)
 const MODE_ICON = ['🐢', '➖', '🔥', '💥'];
@@ -131,11 +133,31 @@ export function raceScreen(app: HTMLElement, src: RaceSource, onDone: () => void
     </div>`;
 
   const tv = new TrackView($('cv') as HTMLCanvasElement, race.track);
+  // test option: the same race drawn in 3D on top (the 2D view keeps working out the positions)
+  let t3: Track3D | null = null;
+  if (loadSettings().view3d) {
+    const cv3 = document.createElement('canvas');
+    cv3.id = 'cv3';
+    $('cvp').insertBefore(cv3, $('scb'));
+    import('../ui/track3d')
+      .then(({ Track3D }) => {
+        if (!running) return;
+        t3 = new Track3D(cv3, tv);
+        cv3.onpointerdown = (e) => {
+          if (e.button !== 0) return;
+          const id = t3!.carAt(e.offsetX, e.offsetY);
+          const c = id ? race.cars.find((x) => x.id === id) : undefined;
+          follow(id && !(tv.followId === id && !(c && askingFor(c))) ? id : null);
+        };
+      })
+      .catch(() => cv3.remove());
+  }
   // dev server only: lets the browser tests find cars on the track
   if (import.meta.env.DEV) (window as unknown as { __tv: TrackView }).__tv = tv;
   const onResize = () =>
     requestAnimationFrame(() => {
       tv.fit();
+      t3?.fit();
       if (active) dv.fit();
     });
   window.addEventListener('resize', onResize);
@@ -228,6 +250,7 @@ export function raceScreen(app: HTMLElement, src: RaceSource, onDone: () => void
 
   function stop() {
     running = false;
+    t3?.dispose();
     unwireFs();
     window.removeEventListener('resize', onResize);
     screen.orientation?.removeEventListener?.('change', onResize);
@@ -250,6 +273,7 @@ export function raceScreen(app: HTMLElement, src: RaceSource, onDone: () => void
     race = src.race;
     mine = mineCars();
     tv.drawRace(race, (c) => src.dist(c), isMine);
+    t3?.render(tv.followId, now);
     updateLights(now);
     updateDuel();
     updatePitGame();

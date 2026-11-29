@@ -61,6 +61,7 @@ export function menuScreen(app: HTMLElement, a: MenuActions): void {
           <h3>⚙️ ${t('mOptions')}</h3>
           <button class="opt${settings.cards ? ' on' : ''}" id="optcards"><b>${t('optCards')}</b><small>${t('optCardsHint')}</small></button>
           <button class="opt mt${settings.skipQuali ? ' on' : ''}" id="optskip"><b>${t('optSkipQuali')}</b><small>${t('optSkipQualiHint')}</small></button>
+          <button class="opt mt${settings.view3d ? ' on' : ''}" id="opt3d"><b>${t('opt3d')}</b><small>${t('opt3dHint')}</small></button>
         </div>
         <div class="panel quickpanel">
           <h3>🏎️ ${t('mQuickRace')}</h3>
@@ -81,6 +82,10 @@ export function menuScreen(app: HTMLElement, a: MenuActions): void {
     $('edit').onclick = a.editTeam;
     $('optcards').onclick = () => {
       saveSettings({ ...settings, cards: !settings.cards });
+      render();
+    };
+    $('opt3d').onclick = () => {
+      saveSettings({ ...settings, view3d: !settings.view3d });
       render();
     };
     $('optskip').onclick = () => {
