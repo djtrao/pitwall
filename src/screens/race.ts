@@ -24,7 +24,7 @@ import { DuelView } from '../ui/duelview';
 import { pitRating, runPitGame } from '../ui/pitgame';
 import { TrackView } from '../ui/trackview';
 import { icon, play } from '../ui/assets';
-import { loadSettings } from '../game/store';
+import { loadSettings, raceView } from '../game/store';
 import type { Track3D } from '../ui/track3d';
 
 const TICK = 0.1; // real seconds per simulation tick (same as the server later)
@@ -135,14 +135,15 @@ export function raceScreen(app: HTMLElement, src: RaceSource, onDone: () => void
   const tv = new TrackView($('cv') as HTMLCanvasElement, race.track);
   // test option: the same race drawn in 3D on top (the 2D view keeps working out the positions)
   let t3: Track3D | null = null;
-  if (loadSettings().view3d) {
+  const view = raceView(loadSettings());
+  if (view !== '2d') {
     const cv3 = document.createElement('canvas');
     cv3.id = 'cv3';
     $('cvp').insertBefore(cv3, $('scb'));
     import('../ui/track3d')
       .then(({ Track3D }) => {
         if (!running) return;
-        t3 = new Track3D(cv3, tv);
+        t3 = new Track3D(cv3, tv, view === 'diorama' ? 'diorama' : 'chase');
         cv3.onpointerdown = (e) => {
           if (e.button !== 0) return;
           const id = t3!.carAt(e.offsetX, e.offsetY);
