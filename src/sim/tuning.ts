@@ -56,7 +56,7 @@ export const DEFAULT_TUNING = {
     { pace: 0.5, wear: 0.6, mistake: 0, bigShare: 0, offShare: 0 },
     { pace: 0, wear: 1.0, mistake: 0.005, bigShare: 0, offShare: 0 },
     { pace: -0.8, wear: 1.25, mistake: 0.03, bigShare: 0.1, offShare: 0.04 },
-    { pace: -2.0, wear: 1.5, mistake: 0.08, bigShare: 0.25, offShare: 0.28 },
+    { pace: -2.0, wear: 1.5, mistake: 0.08, bigShare: 0.25, offShare: 0.16 },
   ],
   /** A car flying off on its own (see offShare): what happens. */
   off: {

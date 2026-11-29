@@ -335,9 +335,8 @@ export function step(race: RaceState, realDt = 0.1): void {
       const aNext = next.get(a)!;
       // a car losing time from a mistake can be passed freely (except under the safety car);
       // lapped cars (a whole lap ahead in distance) never block.
-      // a car already right next to the one ahead (it was going past) is not blocked any more.
-      const alongside = (a.dist - c.dist) * c.lapTime < 0.15;
-      if ((a.loss <= 0 || sc.active) && aNext - c.dist < 0.5 && !alongside) {
+      // (no other way through: a car only gets past by winning a duel, which moves it ahead at once)
+      if ((a.loss <= 0 || sc.active) && aNext - c.dist < 0.5) {
         const aV = Math.max(0, aNext - a.dist) / dt;
         // gap after this step if the car kept its speed
         const gap = (aNext - c.dist - v * dt) * c.lapTime;
@@ -781,11 +780,18 @@ function applyDuel(race: RaceState, d: Duel): void {
     case 'wait':
       if (humans) emit(race, 'duelWait', att, def, data);
       return;
-    case 'pass':
-      att.dist = def.dist + t.passMargin / att.lapTime;
+    case 'pass': {
+      // just ahead of the defender, but never past a third car that is right in front of it
+      let to = def.dist + t.passMargin / att.lapTime;
+      for (const o of race.cars) {
+        if (o === att || o === def || o.status !== 'running') continue;
+        if (o.dist > def.dist && o.dist < to) to = Math.min(to, def.dist + (o.dist - def.dist) / 2);
+      }
+      att.dist = to;
       def.closeTime = 0;
       emit(race, 'pass', att, def, data);
       return;
+    }
     case 'fail':
       att.loss += t.failLoss[d.attack ?? 1];
       att.cond = Math.max(0, att.cond - t.failWear);

@@ -29,13 +29,13 @@ const STRINGS = {
   camFollow: { de: 'Folgen', en: 'Follow' },
   camOverview: { de: 'Übersicht', en: 'Overview' },
   duelTapHere: { de: 'Duell! Hier tippen', en: 'Duel! Tap here' },
-  cardsTitle: { de: 'Fahrer-Karten', en: 'Driver cards' },
-  cardsHintSeason: { de: 'Wähle für jeden Fahrer eine Karte. Die Karten bleiben die ganze Saison und sammeln sich an.', en: 'Pick one card for each driver. Cards stay for the whole season and add up.' },
-  cardsHintRace: { de: 'Wähle für jeden Fahrer eine Karte. Sie gilt für dieses Rennen.', en: 'Pick one card for each driver. It counts for this race.' },
+  cardsTitle: { de: 'Fahrer-Bonus', en: 'Driver Bonus' },
+  cardsHintSeason: { de: 'Wähle für jeden Fahrer einen Bonus. Die Boni bleiben die ganze Saison und sammeln sich an.', en: 'Pick one bonus for each driver. Bonuses stay for the whole season and add up.' },
+  cardsHintRace: { de: 'Wähle für jeden Fahrer einen Bonus. Er gilt für dieses Rennen.', en: 'Pick one bonus for each driver. It counts for this race.' },
   cardsGo: { de: 'Weiter', en: 'Continue' },
   mOptions: { de: 'Optionen', en: 'Options' },
-  optCards: { de: '🃏 Fahrer-Karten', en: '🃏 Driver cards' },
-  optCardsHint: { de: 'Vor jedem Qualifying pro Fahrer 1 von 3 Bonus-Karten wählen', en: 'Before each qualifying pick 1 of 3 bonus cards per driver' },
+  optCards: { de: '🃏 Fahrer-Bonus', en: '🃏 Driver Bonus' },
+  optCardsHint: { de: 'Vor jedem Qualifying pro Fahrer 1 von 3 Boni wählen', en: 'Before each qualifying pick 1 of 3 bonuses per driver' },
   optSkipQuali: { de: '⏭️ Qualifying überspringen', en: '⏭️ Skip qualifying' },
   optSkipQualiHint: { de: 'Die Startaufstellung wird ausgelost', en: 'The grid is drawn at random' },
   sound: { de: 'Ton an/aus', en: 'Sound on/off' },
@@ -347,7 +347,8 @@ const STRINGS = {
 
 export type StringKey = keyof typeof STRINGS;
 
-let lang: Lang = 'de';
+// first start: the phone's language (German for de-CH, de-DE …, otherwise English)
+let lang: Lang = typeof navigator !== 'undefined' && navigator.language && !navigator.language.toLowerCase().startsWith('de') ? 'en' : 'de';
 try {
   const saved = localStorage.getItem('pitwall-lang');
   if (saved === 'de' || saved === 'en') lang = saved;

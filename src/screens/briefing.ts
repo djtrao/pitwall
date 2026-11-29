@@ -1,6 +1,6 @@
 import { num, t, type StringKey } from '../i18n';
 import { crossoverWetness, forecastBlocks, lapsToCliff, qualiForecast, type Track, type Tuning, type Tyre, type Weather } from '../sim';
-import { $, esc, trackDesc, tyreIcon, tyreName } from '../ui/common';
+import { $, esc, placeName, trackDesc, tyreIcon, tyreName } from '../ui/common';
 import { whenReady } from '../ui/assets';
 import { TrackView } from '../ui/trackview';
 
@@ -26,7 +26,7 @@ export function briefingScreen(
   const dry: Tyre[] = ['S', 'M', 'H'];
   app.innerHTML = `
     <div class="row-between">
-      <div>${o.rounds ? `<div class="mut small">${t('bRound', { r: (o.round ?? 0) + 1, n: o.rounds })}</div>` : ''}<h1>${esc(track.name)}</h1></div>
+      <div>${o.rounds ? `<div class="mut small">${t('bRound', { r: (o.round ?? 0) + 1, n: o.rounds })}</div>` : ''}<h1>${esc(placeName(track.name))}</h1></div>
       ${onBack ? `<button id="back">${t('back')}</button>` : ''}
     </div>
     <p class="sub">${esc(trackDesc(track))}</p>
@@ -34,7 +34,7 @@ export function briefingScreen(
       <div class="panel brmap">
         <div class="brcanvas"><canvas id="bcv"></canvas></div>
         <h3 class="mt">${t('bCorners')}</h3>
-        ${track.corners.map((c, i) => `<div class="brcorner"><b>${i + 1}</b> ${esc(c.name)}</div>`).join('')}
+        ${track.corners.map((c, i) => `<div class="brcorner"><b>${i + 1}</b> ${esc(placeName(c.name))}</div>`).join('')}
       </div>
       <div>
         <div class="panel">

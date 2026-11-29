@@ -18,7 +18,7 @@ import {
   type RaceState,
   type Tyre,
 } from '../sim';
-import { $, esc, shortName, tyreIcon, tyreName } from '../ui/common';
+import { $, esc, placeName, shortName, tyreIcon, tyreName } from '../ui/common';
 import { fullscreenButton, wireFullscreen } from '../ui/fullscreen';
 import { DuelView } from '../ui/duelview';
 import { pitRating, runPitGame } from '../ui/pitgame';
@@ -107,7 +107,7 @@ export function raceScreen(app: HTMLElement, src: RaceSource, onDone: () => void
   app.innerHTML = `
     <div class="race">
       <div class="r-bar">
-        <div class="r-lap"><span class="mut small">${esc(race.track.name)}</span><b id="lapc"></b></div>
+        <div class="r-lap"><span class="mut small">${esc(placeName(race.track.name))}</span><b id="lapc"></b></div>
         <div class="r-wx" id="wxbar"></div>
         <div class="seg r-speed" id="spd">${(src.speedMode === 'local' ? [0, 1, 2, 4] : src.speedMode === 'host' ? [0, 1, 2] : [])
           .map((s) => `<button data-s="${s}" class="${s === (src.hostSpeed?.() ?? 1) ? 'on' : ''}" aria-label="${s ? `${s}×` : t('pause')}">${s ? `${s}×` : icon('pause')}</button>`)

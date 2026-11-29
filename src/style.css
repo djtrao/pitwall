@@ -393,3 +393,7 @@ button.on .ic { filter: invert(1); }
 .dcard-pick .dc-name { font-size: 15px; }
 .dcard-pick .dc-eff { font-size: 12px; font-weight: 600; color: #9fe6a8; line-height: 1.25; }
 button.dcard-pick.on { background: linear-gradient(160deg, #5a4a10, #2c2610); color: #fff; border-color: #ffd200; box-shadow: 0 0 0 3px rgba(255, 210, 0, 0.35), 0 0 18px rgba(255, 210, 0, 0.35); transform: translateY(-2px); }
+
+/* language choice at the top of the main menu */
+.langpick { display: flex; gap: 6px; margin: 4px 0 12px; max-width: 360px; }
+.langpick button { flex: 1; font-size: 16px; padding: 8px 10px; }

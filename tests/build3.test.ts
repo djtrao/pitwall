@@ -116,3 +116,37 @@ describe('Max Attack on worn tyres', () => {
     expect(race.events.some((e) => e.kind === 'maxAttackRisk' && e.data?.level === 1)).toBe(true);
   });
 });
+
+describe('no driving through other cars', () => {
+  it('cars only change places by winning a duel (or past a car that made a mistake)', async () => {
+    const { buildField, createRace, generateWeather, makeRng, quickQualifying, TRACKS } = await import('../src/sim');
+    const tuning = makeTuning();
+    let silent = 0;
+    let passes = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const track = TRACKS[seed % TRACKS.length];
+      const wx = generateWeather(track, makeRng(seed, 1), tuning);
+      const field = buildField({ humans: [{ id: 'me', name: 'Me', color: '#ff0', drivers: [{ name: 'A', num: 7 }, { name: 'B', num: 27 }] }], seed, track, tuning }, wx).map((c) => ({ ...c, autopilot: true }));
+      const race = createRace({ seed, track, cars: quickQualifying(field, track, wx, tuning, seed), weather: wx, tuning });
+      while (!race.over && race.ticks < 100000) {
+        const before = new Map(race.cars.filter((c) => c.status === 'running').map((c) => [c.id, { dist: c.dist, loss: c.loss }]));
+        const ev = race.events.length;
+        step(race, 0.1);
+        const passed = race.events.slice(ev).filter((e) => e.kind === 'pass');
+        passes += passed.length;
+        const run = race.cars.filter((c) => c.status === 'running' && before.has(c.id));
+        for (const a of run)
+          for (const b of run) {
+            const ba = before.get(a.id)!;
+            const bb = before.get(b.id)!;
+            if (!(ba.dist < bb.dist && a.dist > b.dist) || bb.dist - ba.dist > 0.5) continue; // a got past b
+            if (bb.loss > 0 || ba.loss > 0) continue;
+            if (passed.some((e) => e.car === a.id)) continue;
+            silent++;
+          }
+      }
+    }
+    expect(passes).toBeGreaterThan(20);
+    expect(silent).toBeLessThan(passes * 0.03);
+  }, 60000);
+});
