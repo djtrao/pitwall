@@ -5,6 +5,7 @@
  */
 import { DEFAULT_TUNING, makeRng, rand, type Car, type RaceState, type Track } from '../sim';
 import { img } from './assets';
+import { drawSafetyCar } from './sccar';
 import { CAR_WIDTH, drawF1 } from './f1car';
 
 /** A sprite placed next to the track (tribune, tent, tree, tyre stack ...). */
@@ -403,21 +404,24 @@ export class TrackView {
       c.fill();
     }
     drawF1(c, x, y, angle, L, color);
-    if (showLabel || this.cam.z > 1.6) {
-      // number tag above the car: same size on screen whatever the zoom
-      const fs = (highlight ? 12 : 10) / this.cam.z;
-      const ty = y - L * 0.55 - fs * 0.55;
-      c.font = `900 ${fs}px 'Titillium Web', system-ui, sans-serif`;
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.lineJoin = 'round';
-      c.lineWidth = 3 / this.cam.z;
-      c.strokeStyle = 'rgba(0,0,0,0.85)';
-      c.strokeText(label, x, ty);
-      c.fillStyle = highlight ? '#ffd200' : '#fff';
-      c.fillText(label, x, ty);
-    }
+    if (showLabel || this.cam.z > 1.6) this.drawLabel(x, y, label, highlight);
     c.globalAlpha = 1;
+  }
+
+  /** Number tag above a car: same size on screen whatever the zoom. */
+  private drawLabel(x: number, y: number, label: string, highlight: boolean): void {
+    const c = this.ctx;
+    const fs = (highlight ? 12 : 10) / this.cam.z;
+    const ty = y - this.carLen * 0.55 - fs * 0.55;
+    c.font = `900 ${fs}px 'Titillium Web', system-ui, sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.lineJoin = 'round';
+    c.lineWidth = 3 / this.cam.z;
+    c.strokeStyle = 'rgba(0,0,0,0.85)';
+    c.strokeText(label, x, ty);
+    c.fillStyle = highlight ? '#ffd200' : '#fff';
+    c.fillText(label, x, ty);
   }
 
   drawRain(intensity: number): void {
@@ -594,7 +598,9 @@ export class TrackView {
       const lead = cars.filter((x) => x.status === 'running').reduce((m, x) => Math.max(m, dist(x)), -Infinity);
       if (lead > -Infinity) {
         const [x, y] = this.xy(lead + 0.018, 0);
-        this.drawCar(x, y, '#ffb000', 'SC', false, 1, this.heading(lead + 0.018), true);
+        // a GT sports car with a light bar; silver or green, taking turns race by race (like in F1)
+        drawSafetyCar(c, x, y, this.heading(lead + 0.018), this.carLen * 1.05, race.seed % 2 ? 'green' : 'silver', performance.now());
+        this.drawLabel(x, y, 'SC', false);
       }
     }
     if (followed) {

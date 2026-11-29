@@ -1,7 +1,7 @@
 import { lapTime, num, t } from '../i18n';
 import { driverStandings, teamStandings, type Season } from '../game/season';
 import { POINTS, results, type RaceState, type ResultRow } from '../sim';
-import { $, esc } from '../ui/common';
+import { $, esc, placeName } from '../ui/common';
 
 export interface ResultActions {
   /** Main button (next race / final standings / race again). */
@@ -92,7 +92,7 @@ export function resultsScreen(
   const mine = (teamId: string, human: boolean) => (myTeam ? teamId === myTeam : human);
   const best = rows.find((r) => mine(r.car.teamId, r.car.human));
   app.innerHTML = `
-    <h1>${t('result')} · ${esc(race.track.name)}</h1>
+    <h1>${t('result')} · ${esc(placeName(race.track.name))}</h1>
     ${season ? `<div class="mut small">${t('bRound', { r: season.results.length, n: season.trackIds.length })}</div>` : ''}
     ${best ? `<p class="sub">${t('bestOfYou', { pos: best.pos })}</p>` : ''}
     <div class="panel">${resultTable(rows, points ?? null, mine, reasons)}${anyPenalty ? `<p class="hint">⚖️ ${t('penLegend')}</p>` : ''}</div>

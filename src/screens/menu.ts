@@ -3,7 +3,7 @@ import { BUILD } from '../version';
 import type { Season } from '../game/season';
 import { loadSeason, loadSettings, loadTeam, saveSettings } from '../game/store';
 import { TRACKS, type Track } from '../sim';
-import { $, esc, trackDesc } from '../ui/common';
+import { $, esc, placeName, trackDesc } from '../ui/common';
 import { lastGame } from './multi';
 import { soundButton, wireSound } from '../ui/assets';
 
@@ -28,7 +28,11 @@ export function menuScreen(app: HTMLElement, a: MenuActions): void {
     app.innerHTML = `
       <div class="row-between">
         <h1>🏁 ${t('appTitle')} <span class="ver">v${BUILD}</span></h1>
-        <div class="seg">${soundButton(t('sound'))}<button class="lang" id="lang">${getLang() === 'de' ? 'EN' : 'DE'}</button></div>
+        <div class="seg">${soundButton(t('sound'))}</div>
+      </div>
+      <div class="langpick seg" id="langpick" role="group" aria-label="Sprache / Language">
+        <button data-lang="de" class="${getLang() === 'de' ? 'on' : ''}">🇩🇪 Deutsch</button>
+        <button data-lang="en" class="${getLang() === 'en' ? 'on' : ''}">🇬🇧 English</button>
       </div>
       <div class="menugrid">
         <div class="panel teamcard" style="border-left:6px solid ${team.color}">
@@ -61,16 +65,18 @@ export function menuScreen(app: HTMLElement, a: MenuActions): void {
         <div class="panel quickpanel">
           <h3>🏎️ ${t('mQuickRace')}</h3>
           <div class="tracks">${TRACKS.map(
-            (tr) => `<button data-track="${tr.id}" class="${tr === quickTrack ? 'on' : ''}">${esc(tr.name)}<small>${tr.laps} ${t('laps')}</small></button>`,
+            (tr) => `<button data-track="${tr.id}" class="${tr === quickTrack ? 'on' : ''}">${esc(placeName(tr.name))}<small>${tr.laps} ${t('laps')}</small></button>`,
           ).join('')}</div>
           <p class="hint mt">${esc(trackDesc(quickTrack))}</p>
           <button class="big" id="quick">${t('mPlay')}</button>
         </div>
       </div>`;
-    $('lang').onclick = () => {
-      setLang(getLang() === 'de' ? 'en' : 'de');
-      render();
-    };
+    $('langpick').querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => {
+      b.onclick = () => {
+        setLang(b.dataset.lang as 'de' | 'en');
+        render();
+      };
+    });
     wireSound(app);
     $('edit').onclick = a.editTeam;
     $('optcards').onclick = () => {

@@ -65,9 +65,11 @@ function car(race: RaceState) {
   return race.cars.find((c) => c.id === ME)!;
 }
 
-function drive(race: RaceState, plan: Plan): void {
+/** Runs the race with the plan; returns the race time when our car went out (or null). */
+function drive(race: RaceState, plan: Plan): number | null {
   const c = car(race);
   let seen = -2;
+  let out: number | null = null;
   while (!race.over) {
     if (c.lap !== seen && c.status === 'running') {
       seen = c.lap;
@@ -78,7 +80,9 @@ function drive(race: RaceState, plan: Plan): void {
     }
     plan.onTick?.(race);
     step(race);
+    if (out === null && c.status === 'dnf') out = race.time;
   }
+  return out;
 }
 
 function me(plan: Plan): CarSetup {
@@ -118,11 +122,12 @@ function raceTime(sc: Scenario, plan: Plan, seed: number): { time: number; pos: 
     cars = [...grid.slice(0, 5), cars[0], ...grid.slice(5)];
   }
   const race = createRace({ seed, track, cars, weather, safetyCar: sc.safetyCar === undefined ? null : sc.safetyCar, tuning: TUNING });
-  drive(race, plan);
+  const outAt = drive(race, plan);
   const c = car(race);
   const res = results(race);
   const pos = res.findIndex((r) => r.car.id === ME) + 1;
-  if (c.status === 'dnf') return { time: c.finishTime + 200, pos, dnf: true };
+  // out of the race (finishTime is not set): its pace so far over the full distance, plus a big penalty
+  if (c.status === 'dnf') return { time: (outAt ?? race.time) * (track.laps / Math.max(0.5, c.dist)) + 200, pos, dnf: true };
   return { time: c.finishTime + c.penalty, pos, dnf: false };
 }
 
@@ -269,7 +274,10 @@ function main() {
       out(`  Max Attack ${name.padEnd(22)}: ${f1(r.diff)} s`);
       return r.diff;
     });
-    verdict('Short Max Attack bursts (1–3 laps) usually gain', burstRes.filter((d) => d < 0).length >= 3, `best burst ${f1(Math.min(...burstRes))} s`);
+    // since build 5 Max Attack can end in the barrier: on fresh tyres a short burst is a gamble that
+    // about breaks even, on worn tyres it clearly costs (the car flies off)
+    verdict('Short Max Attack burst on fresh tyres is a gamble (about break-even, within ±5 s)', Math.abs(burstRes[0]) <= 5, `1 lap after the stop ${f1(burstRes[0])} s`);
+    verdict('Max Attack on worn tyres (before the stop) clearly costs', burstRes[4] > 10, `2 laps before the stop ${f1(burstRes[4])} s`);
     out();
   }
 

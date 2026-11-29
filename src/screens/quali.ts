@@ -32,7 +32,7 @@ import {
   type Tyre,
   type Weather,
 } from '../sim';
-import { $, esc, shortName, tyreIcon, tyreName } from '../ui/common';
+import { $, esc, placeName, shortName, tyreIcon, tyreName } from '../ui/common';
 import { fullscreenButton, wireFullscreen } from '../ui/fullscreen';
 import { TrackView } from '../ui/trackview';
 import { play } from '../ui/assets';
@@ -97,7 +97,7 @@ export function qualiScreen(app: HTMLElement, ctx: QualiContext, onDone: (grid: 
   app.innerHTML = `
     <div class="race quali">
       <div class="r-bar">
-        <div class="r-lap"><span class="mut small">${esc(track.name)} · ${t('quali')}</span><b id="qstep"></b></div>
+        <div class="r-lap"><span class="mut small">${esc(placeName(track.name))} · ${t('quali')}</span><b id="qstep"></b></div>
         <div class="r-wx"><span class="small">${wet > 5 ? t('qWet', { w: Math.round(wet) }) : t('qHowTo')}</span></div>
         ${fullscreenButton(t('fullscreen'))}
       </div>
@@ -172,7 +172,7 @@ export function qualiScreen(app: HTMLElement, ctx: QualiContext, onDone: (grid: 
                 const r = corners[i];
                 const mark = r ? (r.deleted ? '❌' : r.hit === 'green' ? '🟢' : r.hit === 'yellow' ? '🟡' : '🔴') : i === nextCorner ? '👉' : '⚪';
                 const d = r && !r.deleted ? ` ${r.delta > 0 ? '+' : r.delta < 0 ? '−' : '±'}${num(Math.abs(r.delta), 2)} s` : '';
-                return `<div>${mark} ${esc(cn.name)}${d}</div>`;
+                return `<div>${mark} ${esc(placeName(cn.name))}${d}</div>`;
               })
               .join('')}</div>
              <div class="hint">${tyreIcon(tyre, true)} ${tyreName(tyre)}</div>`
@@ -199,7 +199,7 @@ export function qualiScreen(app: HTMLElement, ctx: QualiContext, onDone: (grid: 
     phaseStart = performance.now();
     const cn = points[nextCorner];
     $('qov').innerHTML = `<div class="qprompt">
-      <div class="duel-title">${esc(t('qCorner', { n: nextCorner + 1, of: points.length, name: cn.name }))}</div>
+      <div class="duel-title">${esc(t('qCorner', { n: nextCorner + 1, of: points.length, name: placeName(cn.name) }))}</div>
       <div class="duel-time"><i id="qbar"></i></div>
       <div class="duel-opts">${[0, 1, 2]
         .map((k) => `<button data-risk="${k}" class="risk-${k * 2}"><span class="dc-name">${RISK_ICON[k]} ${t(`qRisk${k}` as StringKey)}</span><span class="dc-chance">${t(`qRiskInfo${k}` as StringKey)}</span></button>`)

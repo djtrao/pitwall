@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Team } from '../src/game/team';
 import { Room } from '../src/server/room';
-import { cardOffer, makeTuning, mpCardSlot, step } from '../src/sim';
+import { cardOffer, makeTuning, mpCardSlot, step, wornOffRate } from '../src/sim';
 import { soloRace } from './helpers';
 
 describe('start lights', () => {
@@ -9,7 +9,7 @@ describe('start lights', () => {
     const race = soloRace({ startLights: true });
     const start = race.cars[0].dist;
     const green = race.start!.green;
-    expect(green).toBeGreaterThan(race.tuning.start.red2);
+    expect(green).toBeGreaterThan(race.tuning.start.red3);
     for (let i = 0; i < Math.floor(green / 0.1) - 1; i++) step(race, 0.1);
     expect(race.cars[0].dist).toBe(start);
     expect(race.time).toBe(0);
@@ -74,4 +74,79 @@ describe('driver cards in multiplayer', () => {
     expect(mpCardSlot('h1-1')).not.toBe(mpCardSlot('h2-1'));
     expect(mpCardSlot('h2-2')).toBe(21);
   });
+});
+
+describe('Max Attack on worn tyres', () => {
+  const tuning = makeTuning();
+
+  it('gets more dangerous the more the tyres are worn', () => {
+    expect(wornOffRate(0.8, tuning)).toBe(0);
+    expect(wornOffRate(0.5, tuning)).toBe(0);
+    const r40 = wornOffRate(0.4, tuning);
+    const r15 = wornOffRate(0.15, tuning);
+    const r3 = wornOffRate(0.03, tuning);
+    expect(r40).toBeGreaterThan(0);
+    expect(r15).toBeGreaterThan(r40 * 5);
+    expect(r3).toBeGreaterThan(r15 * 3);
+  });
+
+  it('on fully worn tyres the car flies off at once', () => {
+    const t = makeTuning({ noise: 0 });
+    t.modes[3].mistake = 0;
+    const race = soloRace({ tuning: t });
+    for (let i = 0; i < 20; i++) step(race, 0.1); // get going
+    const c = race.cars[0];
+    c.mode = 3;
+    c.cond = 0;
+    c.wingDamage = true; // already broken: flying off means out
+    step(race, 0.1);
+    expect(c.status).toBe('dnf');
+  });
+
+  it('on fresh tyres there is no extra risk, and the radio warns when it gets dangerous', () => {
+    const t = makeTuning({ noise: 0 });
+    t.modes[3].mistake = 0;
+    const race = soloRace({ tuning: t });
+    const c = race.cars[0];
+    c.mode = 3;
+    for (let i = 0; i < 600; i++) step(race, 0.1);
+    expect(c.status).toBe('running');
+    c.cond = 0.45;
+    step(race, 0.1);
+    expect(race.events.some((e) => e.kind === 'maxAttackRisk' && e.data?.level === 1)).toBe(true);
+  });
+});
+
+describe('no driving through other cars', () => {
+  it('cars only change places by winning a duel (or past a car that made a mistake)', async () => {
+    const { buildField, createRace, generateWeather, makeRng, quickQualifying, TRACKS } = await import('../src/sim');
+    const tuning = makeTuning();
+    let silent = 0;
+    let passes = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const track = TRACKS[seed % TRACKS.length];
+      const wx = generateWeather(track, makeRng(seed, 1), tuning);
+      const field = buildField({ humans: [{ id: 'me', name: 'Me', color: '#ff0', drivers: [{ name: 'A', num: 7 }, { name: 'B', num: 27 }] }], seed, track, tuning }, wx).map((c) => ({ ...c, autopilot: true }));
+      const race = createRace({ seed, track, cars: quickQualifying(field, track, wx, tuning, seed), weather: wx, tuning });
+      while (!race.over && race.ticks < 100000) {
+        const before = new Map(race.cars.filter((c) => c.status === 'running').map((c) => [c.id, { dist: c.dist, loss: c.loss }]));
+        const ev = race.events.length;
+        step(race, 0.1);
+        const passed = race.events.slice(ev).filter((e) => e.kind === 'pass');
+        passes += passed.length;
+        const run = race.cars.filter((c) => c.status === 'running' && before.has(c.id));
+        for (const a of run)
+          for (const b of run) {
+            const ba = before.get(a.id)!;
+            const bb = before.get(b.id)!;
+            if (!(ba.dist < bb.dist && a.dist > b.dist) || bb.dist - ba.dist > 0.5) continue; // a got past b
+            if (bb.loss > 0 || ba.loss > 0) continue;
+            if (passed.some((e) => e.car === a.id)) continue;
+            silent++;
+          }
+      }
+    }
+    expect(passes).toBeGreaterThan(20);
+    expect(silent).toBeLessThan(passes * 0.03);
+  }, 60000);
 });

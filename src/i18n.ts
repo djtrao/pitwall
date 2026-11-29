@@ -29,13 +29,13 @@ const STRINGS = {
   camFollow: { de: 'Folgen', en: 'Follow' },
   camOverview: { de: 'Übersicht', en: 'Overview' },
   duelTapHere: { de: 'Duell! Hier tippen', en: 'Duel! Tap here' },
-  cardsTitle: { de: 'Fahrer-Karten', en: 'Driver cards' },
-  cardsHintSeason: { de: 'Wähle für jeden Fahrer eine Karte. Die Karten bleiben die ganze Saison und sammeln sich an.', en: 'Pick one card for each driver. Cards stay for the whole season and add up.' },
-  cardsHintRace: { de: 'Wähle für jeden Fahrer eine Karte. Sie gilt für dieses Rennen.', en: 'Pick one card for each driver. It counts for this race.' },
+  cardsTitle: { de: 'Fahrer-Bonus', en: 'Driver Bonus' },
+  cardsHintSeason: { de: 'Wähle für jeden Fahrer einen Bonus. Die Boni bleiben die ganze Saison und sammeln sich an.', en: 'Pick one bonus for each driver. Bonuses stay for the whole season and add up.' },
+  cardsHintRace: { de: 'Wähle für jeden Fahrer einen Bonus. Er gilt für dieses Rennen.', en: 'Pick one bonus for each driver. It counts for this race.' },
   cardsGo: { de: 'Weiter', en: 'Continue' },
   mOptions: { de: 'Optionen', en: 'Options' },
-  optCards: { de: '🃏 Fahrer-Karten', en: '🃏 Driver cards' },
-  optCardsHint: { de: 'Vor jedem Qualifying pro Fahrer 1 von 3 Bonus-Karten wählen', en: 'Before each qualifying pick 1 of 3 bonus cards per driver' },
+  optCards: { de: '🃏 Fahrer-Bonus', en: '🃏 Driver Bonus' },
+  optCardsHint: { de: 'Vor jedem Qualifying pro Fahrer 1 von 3 Boni wählen', en: 'Before each qualifying pick 1 of 3 bonuses per driver' },
   optSkipQuali: { de: '⏭️ Qualifying überspringen', en: '⏭️ Skip qualifying' },
   optSkipQualiHint: { de: 'Die Startaufstellung wird ausgelost', en: 'The grid is drawn at random' },
   sound: { de: 'Ton an/aus', en: 'Sound on/off' },
@@ -264,6 +264,8 @@ const STRINGS = {
   boxPlanned: { de: '📻 Box nach dieser Runde: {tyre}', en: '📻 Box after this lap: {tyre}' },
   warnRule: { de: '📏 Noch 1× Reifensorte wechseln', en: '📏 Change tyre type once' },
   rRuleHint: { de: '📏 Regel: Im Trockenen musst du mindestens einmal auf eine andere Reifensorte wechseln (z. B. Soft → Medium), sonst gibt es +20 s.', en: '📏 Rule: in a dry race change to another tyre type at least once (e.g. Soft → Medium), or get +20 s.' },
+  warnMaxRisk1: { de: '⚠️ Vollgas auf alten Reifen: Abflug-Gefahr!', en: '⚠️ Max Attack on old tyres: risk of crashing!' },
+  warnMaxRisk2: { de: '🚨 Reifen fast am Ende: Vollgas sehr gefährlich!', en: '🚨 Tyres almost gone: Max Attack is very dangerous!' },
   warnWorn: { de: '🛞 Reifen hinüber – bald Box!', en: '🛞 Tyres gone – box soon!' },
   warnFlat: { de: '🛞 Bremsplatten: +0,3 s pro Runde bis zum Stopp', en: '🛞 Flat spot: +0.3 s per lap until the stop' },
   warnWing: { de: '🪛 Flügel kaputt: +0,8 s/Runde, mehr Risiko, Stopp +5 s', en: '🪛 Wing broken: +0.8 s/lap, more risk, stop +5 s' },
@@ -326,6 +328,8 @@ const STRINGS = {
   rPassedMine: { de: '😤 {other} wird von {car} überholt', en: '😤 {other} is overtaken by {car}' },
   rDuelFail: { de: '🛡️ {car} kommt nicht an {other} vorbei', en: '🛡️ {car} cannot get past {other}' },
   rCrash: { de: '💥 Berührung! {car} und {other} kollidieren', en: '💥 Contact! {car} and {other} touch' },
+  rMaxRisk1: { de: '⚠️ {car}: Reifen bei {cond} % – Vollgas wird jetzt gefährlich!', en: '⚠️ {car}: tyres at {cond} % – Max Attack is getting dangerous!' },
+  rMaxRisk2: { de: '🚨 {car}: Reifen bei {cond} % – auf Vollgas fliegst du gleich ab!', en: '🚨 {car}: tyres at {cond} % – on Max Attack you will crash any moment!' },
   rOffWing: { de: '💥 {car} übertreibt es auf Vollgas: Abflug in die Mauer! Frontflügel kaputt', en: '💥 {car} pushes too hard: off into the wall! Front wing broken' },
   rOut: { de: '🚨 {car} fliegt ab und scheidet aus!', en: '🚨 {car} crashes out of the race!' },
   rWing: { de: '🪛 {car} hat den Frontflügel beschädigt', en: '🪛 {car} has damaged the front wing' },
@@ -343,7 +347,8 @@ const STRINGS = {
 
 export type StringKey = keyof typeof STRINGS;
 
-let lang: Lang = 'de';
+// first start: the phone's language (German for de-CH, de-DE …, otherwise English)
+let lang: Lang = typeof navigator !== 'undefined' && navigator.language && !navigator.language.toLowerCase().startsWith('de') ? 'en' : 'de';
 try {
   const saved = localStorage.getItem('pitwall-lang');
   if (saved === 'de' || saved === 'en') lang = saved;

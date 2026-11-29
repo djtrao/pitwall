@@ -127,10 +127,14 @@ T = T_base + car + driver + tyre + wear + mode + weather + noise
 - **Small mistake** (lock-up, running wide): −1.5 to −2.5 s.
 - **Big mistake** (10% of mistakes in Push, 25% in Max Attack): off the track, −5 s, and a flat-spotted tyre: condition −20% and +0.3 s per lap until the next stop.
 - **Spin** on slicks in the wet: −6 s.
-- **Flying off on its own** (4% of mistakes in Push, 28% in Max Attack): into the barrier. 55% of these
+- **Flying off on its own** (4% of mistakes in Push, 16% in Max Attack): into the barrier. 55% of these
   end the race (always if the front wing is already broken), the rest break the front wing (−6 s).
-  A car out of the race brings out the safety car 35% of the time. A driver on Max Attack the whole
-  race is out in about 1 race in 5.
+  A car out of the race brings out the safety car 35% of the time.
+- **Max Attack on worn tyres** adds an extra chance per lap of flying off: none above 50% condition,
+  rising to 0.15 per lap at 25% (longer Max Attack gets dangerous), 0.8 per lap at 5% (very
+  dangerous) and 4 per lap just above 0% (almost always within the lap). At 0% the car flies off at
+  once. The radio and the driver card warn when the tyres drop below 50% and 25% on Max Attack.
+  The AI only uses Max Attack (last lap) on tyres above 50%.
 - Every mistake creates a team radio message so the kids understand what happened.
 
 ### 7.3a Natural driving within a lap
@@ -206,16 +210,25 @@ When a car is within 1.2 s of the car ahead for about a third of a lap and is fa
 
 
 ### 7.7a Start lights
-The race starts with lights over the track while the cars stand on the grid: one red light, a second
-red light (each with a low beep), a short wait of 1.2 to 2.2 s (different every race), then all three
+The race starts with lights over the track while the cars stand on the grid: three red lights one
+after the other (each with the same low beep), a short wait of 1.2 to 2.2 s (different every race), then all three
 go green with a higher, longer beep and the cars go. It runs in real time (also at 2× / 4×) and in
 multiplayer the server holds the race until the lights are green, so everybody starts together.
+
+### 7.7b Safety car, language, no driving through
+- The safety car is a GT sports car with a light bar on the roof (flashing orange lamps), not an F1
+  car. Like in F1 there are two looks taking turns race by race: silver with red stripes or green
+  with lime stripes (no logos).
+- Language: a clear choice 🇩🇪 Deutsch / 🇬🇧 English at the top of the main menu; on the first start
+  the phone's language decides. Everything is in the chosen language, track and corner names too.
+- A car never drives through the car ahead: it only gets past by winning a duel (or past a car that
+  is losing time after a mistake). A pass never jumps over a third car.
 
 ### 7.8 Options: driver cards and skipping qualifying
 Two switches in the main menu (saved on the phone). The driver cards are on by default; in
 multiplayer the host switches them on or off in the lobby (each player picks on their own phone,
 the server checks the picks and adds them to the season). Skipping qualifying is single player only.
-- **Driver cards:** after the briefing every player driver gets 3 random cards and picks one
+- **Driver bonus** (called cards in the code): after the briefing every player driver gets 3 random cards and picks one
   (roguelite style). A card has an icon, a name and its effect in small print, e.g. 🏃 Went jogging:
   −25 % mistakes; 😴 Great sleep: −0.1 s per lap; 🏋️ Gym session: −30 % crash risk in duels;
   🧘 Yoga: tyres last 10 % longer; 🌧️ Rain practice: −30 % time lost when wet; 🎮 Simulator night:
@@ -252,7 +265,7 @@ Tune the numbers with the headless balance runner until these hold. Report the s
 
 - A race at 1× lasts 6 to 8 minutes.
 - Dry race: one stop is usually the best plan (pit stops are expensive); two stops only pay off with a safety car, mistakes or very worn tyres (decided after milestone 2).
-- Max Attack for a whole stint usually loses time (wear and mistakes). Short bursts of 1 to 3 laps (undercut, attacking on fresh tyres) usually gain.
+- Max Attack for a whole stint loses time (wear, mistakes, flying off). A short burst on fresh tyres is a gamble that about breaks even (faster, but it can end in the barrier); on worn tyres it clearly costs.
 - Good use of Push over a race gains 5 to 8 s compared with Normal.
 - A good rain call (switching within one lap of the crossover) beats a late one (2 of the long laps late) by 10 to 20 s.
 - A pit stop under the safety car gains clearly compared with a normal stop (about 5–10 s alone), but it is no sure thing because nobody knows when the safety car comes in.
