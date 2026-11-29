@@ -5,7 +5,11 @@
  * Overview: a tilted camera over the whole track. Following a car: a chase camera behind it.
  */
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { TrackView } from './trackview';
+
+/** chase: perspective camera, behind a followed car. diorama: Kenney Racing Kit look, fixed tilted view. */
+export type View3D = 'chase' | 'diorama';
 
 type World = ReturnType<TrackView['world3d']>;
 
@@ -15,7 +19,8 @@ const GRASS = 0x2f9e55;
 export class Track3D {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(45, 1, 1, 20000);
+  private camera: THREE.PerspectiveCamera | THREE.OrthographicCamera = new THREE.PerspectiveCamera(45, 1, 1, 20000);
+  private kit: Record<string, THREE.Object3D> | null = null;
   private world: THREE.Group | null = null;
   private version = -1;
   private cars = new Map<string, THREE.Group>();
@@ -31,15 +36,29 @@ export class Track3D {
   constructor(
     private cv: HTMLCanvasElement,
     private tv: TrackView,
+    private mode: View3D = 'chase',
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-    this.scene.background = new THREE.Color(0x8ec9ff);
-    this.scene.fog = new THREE.Fog(0x8ec9ff, 2500, 6000);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x3a6b3a, 1.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-    sun.position.set(-400, 900, -300);
-    this.scene.add(sun);
+    if (mode === 'diorama') {
+      this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -5000, 20000);
+      this.scene.background = new THREE.Color(0x1f2b33);
+      this.scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.9));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+      sun.position.set(-500, 900, 300);
+      this.scene.add(sun);
+      loadKit().then((k) => {
+        this.kit = k;
+        this.version = -1; // rebuild with the models
+      });
+    } else {
+      this.scene.background = new THREE.Color(0x8ec9ff);
+      this.scene.fog = new THREE.Fog(0x8ec9ff, 2500, 6000);
+      this.scene.add(new THREE.HemisphereLight(0xffffff, 0x3a6b3a, 1.6));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+      sun.position.set(-400, 900, -300);
+      this.scene.add(sun);
+    }
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.84, 40), new THREE.MeshBasicMaterial({ color: 0xffd200, side: THREE.DoubleSide }));
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.visible = false;
@@ -54,8 +73,10 @@ export class Track3D {
     this.renderer.setSize(this.w, this.h, false);
     this.cv.style.width = `${this.w}px`;
     this.cv.style.height = `${this.h}px`;
-    this.camera.aspect = this.w / this.h;
-    this.camera.updateProjectionMatrix();
+    if (this.camera instanceof THREE.PerspectiveCamera) {
+      this.camera.aspect = this.w / this.h;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   dispose(): void {
@@ -73,7 +94,8 @@ export class Track3D {
     const mat = (color: number) => new THREE.MeshLambertMaterial({ color });
 
     // grass
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(g.w * 8, g.h * 8), mat(GRASS));
+    const dio = this.mode === 'diorama';
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(g.w * 8, g.h * 8), mat(dio ? 0x26343e : GRASS));
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(g.w / 2, -0.5, g.h / 2);
     grp.add(ground);
@@ -100,14 +122,15 @@ export class Track3D {
       grp.add(m);
     };
     // white edge lines, then the asphalt
+    if (dio) ribbon(-tw / 2 - 5, tw / 2 + 5, -0.2, 0x8fd9b6); // mint border like the Kenney kit
     ribbon(-tw / 2 - 1.5, tw / 2 + 1.5, 0, 0xfafafa);
-    ribbon(-tw / 2, tw / 2, 0.3, ASPHALT);
+    ribbon(-tw / 2, tw / 2, 0.3, dio ? 0x6b7480 : ASPHALT);
     // pit lane
     ribbon(g.pitLat - tw * 0.25 - 1.5, g.pitLat + tw * 0.25 + 1.5, 0.1, 0xfafafa, g.pitFrom, g.pitTo);
     ribbon(g.pitLat - tw * 0.25, g.pitLat + tw * 0.25, 0.35, ASPHALT, g.pitFrom, g.pitTo);
     // kerbs: orange and white stripes on both sides of the corners
     for (const [a, b] of g.kerbs)
-      for (const side of [-1, 1]) ribbon(side * tw * 0.44, side * tw * 0.66, 0.6, (i) => (Math.floor(i / 3) % 2 ? 0xe86a17 : 0xfafafa), a, b);
+      for (const side of [-1, 1]) ribbon(side * tw * 0.44, side * tw * 0.66, 0.6, (i) => (Math.floor(i / 3) % 2 ? (dio ? 0xe0473f : 0xe86a17) : 0xfafafa), a, b);
     // chequered start line
     for (let r = -2; r < 2; r++)
       for (let s = 0; s < 2; s++) {
@@ -120,17 +143,60 @@ export class Track3D {
         grp.add(m);
       }
 
-    // scenery from the 2D view (same spots)
-    for (const d of g.decos) {
-      const o = deco(d.name, d.size);
-      if (!o) continue;
-      o.position.set(d.x, 0, d.y);
-      o.rotation.y = -d.angle;
-      grp.add(o);
+    // scenery from the 2D view (same spots): Kenney models in the diorama, own shapes otherwise
+    if (dio && this.kit) this.kitScenery(grp, g);
+    else if (!dio) {
+      for (const d of g.decos) {
+        const o = deco(d.name, d.size);
+        if (!o) continue;
+        o.position.set(d.x, 0, d.y);
+        o.rotation.y = -d.angle;
+        grp.add(o);
+      }
     }
     this.world = grp;
     this.scene.add(grp);
     this.version = this.tv.geoVersion;
+  }
+
+  /** Diorama scenery from the Kenney Racing Kit, placed where the 2D view has its decorations. */
+  private kitScenery(grp: THREE.Group, g: World): void {
+    const kit = this.kit!;
+    const S = g.tw * 1.1; // one kit tile ≈ the road width
+    const put = (name: string, x: number, z: number, angle: number, scale = 1) => {
+      const m = kit[name]?.clone();
+      if (!m) return;
+      m.scale.setScalar(S * scale);
+      m.position.set(x, 0, z);
+      m.rotation.y = -angle;
+      grp.add(m);
+    };
+    const facing = (x: number, z: number) => {
+      // angle that turns a model's front (+z) towards the nearest bit of track
+      let best = 0, bd = Infinity;
+      for (let i = 0; i < g.pts.length; i += 4) {
+        const d = Math.hypot(g.pts[i][0] - x, g.pts[i][1] - z);
+        if (d < bd) (bd = d), (best = i);
+      }
+      return Math.atan2(g.pts[best][1] - z, g.pts[best][0] - x) - Math.PI / 2;
+    };
+    let garage = 0;
+    for (const d of g.decos) {
+      if (d.name.startsWith('tribune')) put('grandStandCovered', d.x, d.y, facing(d.x, d.y), 1.15);
+      else if (d.name.startsWith('tent')) put(garage++ % 4 === 1 ? 'pitsOffice' : 'pitsGarage', d.x, d.y, facing(d.x, d.y), 0.85);
+      else if (d.name.startsWith('tree')) put(d.name === 'tree_large' ? 'treeLarge' : 'treeSmall', d.x, d.y, d.angle, 1.4);
+      else if (d.name.startsWith('tires')) put(d.name.includes('white') ? 'barrierWhite' : 'barrierRed', d.x, d.y, facing(d.x, d.y), 1.6);
+    }
+    // start gantry with lights over the line, a chequered flag, a few billboards and tents
+    const [sx, sz] = g.xy(0, -g.tw * 0.62);
+    const h0 = Math.atan2(g.pts[2][1] - g.pts[0][1], g.pts[2][0] - g.pts[0][0]);
+    put('overheadLights', sx, sz, h0 - Math.PI / 2, 1.05);
+    const [fx, fz] = g.xy(0.006, -g.tw * 0.9);
+    put('flagCheckers', fx, fz, h0, 1);
+    for (const f of [0.15, 0.4, 0.65, 0.88]) {
+      const [x, z] = g.xy(f, g.tw * 1.9 * (f > 0.5 ? 1 : -1));
+      put('billboard', x, z, facing(x, z) + Math.PI, 1.2);
+    }
   }
 
   /* ------------------------------------------------------------ every frame */
@@ -176,6 +242,16 @@ export class Track3D {
     const fc = followId ? f.cars.find((c) => c.id === followId) : undefined;
     const pos = new THREE.Vector3();
     const look = new THREE.Vector3();
+    if (this.mode === 'diorama') {
+      this.dioramaCamera(fc, g);
+      this.ring.visible = !!fc;
+      if (fc) {
+        this.ring.scale.setScalar(L * 0.9);
+        this.ring.position.set(fc.x, 0.9, fc.y);
+      }
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
     if (fc) {
       const dx = Math.cos(fc.a), dz = Math.sin(fc.a);
       pos.set(fc.x - dx * L * 7, L * 3.2, fc.y - dz * L * 7);
@@ -186,7 +262,7 @@ export class Track3D {
     } else {
       // tilted view over the whole track
       const cx = g.w / 2, cz = g.h / 2;
-      const span = Math.max(g.w, (g.h / this.camera.aspect) * 1.3);
+      const span = Math.max(g.w, (g.h / (this.w / this.h)) * 1.3);
       const dist = span * 1.0;
       pos.set(cx, dist * 0.62, cz + dist * 0.78);
       look.set(cx, 0, cz + g.h * 0.06);
@@ -202,6 +278,35 @@ export class Track3D {
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camLook);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  private dZoom = 1;
+  private dCenter = new THREE.Vector3();
+
+  /** Diorama: an orthographic camera from a corner, tilted like the Kenney pictures; zooms on a followed car. */
+  private dioramaCamera(fc: { x: number; y: number } | undefined, g: World): void {
+    const cam = this.camera as THREE.OrthographicCamera;
+    const goalCenter = fc ? new THREE.Vector3(fc.x, 0, fc.y) : new THREE.Vector3(g.w / 2, 0, g.h / 2);
+    const goalZoom = fc ? 3 : 1;
+    if (!this.camInit) {
+      this.dCenter.copy(goalCenter);
+      this.dZoom = goalZoom;
+      this.camInit = true;
+    }
+    this.dCenter.lerp(goalCenter, 0.1);
+    this.dZoom += (goalZoom - this.dZoom) * 0.1;
+    // the whole track fits: half the diagonal, a bit of margin, and the tilt squashes the depth
+    const half = Math.hypot(g.w, g.h) * 0.5 * 1.02;
+    const aspect = this.w / this.h;
+    const vh = (aspect > 1 ? half * 0.6 : (half * 0.8) / aspect) / this.dZoom;
+    cam.left = -vh * aspect;
+    cam.right = vh * aspect;
+    cam.top = vh;
+    cam.bottom = -vh;
+    cam.updateProjectionMatrix();
+    const az = Math.PI / 4, el = (35 * Math.PI) / 180, R = 3000;
+    cam.position.set(this.dCenter.x + R * Math.cos(el) * Math.sin(az), R * Math.sin(el), this.dCenter.z + R * Math.cos(el) * Math.cos(az));
+    cam.lookAt(this.dCenter);
   }
 
   /** The car under a tap (screen px inside the canvas), or null. */
@@ -221,6 +326,38 @@ export class Track3D {
 }
 
 /* ------------------------------------------------------------------ models */
+
+const KIT = ['grandStandCovered', 'pitsGarage', 'pitsOffice', 'treeLarge', 'treeSmall', 'barrierRed', 'barrierWhite', 'overheadLights', 'billboard', 'flagCheckers'];
+let kitPromise: Promise<Record<string, THREE.Object3D>> | null = null;
+
+/** Kenney Racing Kit models (CC0), centred on their footprint and standing on the ground. */
+function loadKit(): Promise<Record<string, THREE.Object3D>> {
+  kitPromise ??= (async () => {
+    const loader = new GLTFLoader();
+    const base = `${import.meta.env.BASE_URL}kenney/racing3d/`;
+    const out: Record<string, THREE.Object3D> = {};
+    await Promise.all(
+      KIT.map(async (n) => {
+        try {
+          const gl = await loader.loadAsync(`${base}${n}.gltf`);
+          const root = gl.scene;
+          const holder = new THREE.Group();
+          // the kit's scene places each model somewhere on a map: move it back to the origin
+          for (const ch of root.children) ch.position.set(0, ch.position.y, 0);
+          const box = new THREE.Box3().setFromObject(root);
+          const c = box.getCenter(new THREE.Vector3());
+          root.position.set(-c.x, -box.min.y, -c.z);
+          holder.add(root);
+          out[n] = holder;
+        } catch {
+          /* a missing model just leaves a gap */
+        }
+      }),
+    );
+    return out;
+  })();
+  return kitPromise;
+}
 
 const lambert = (color: number | string) => new THREE.MeshLambertMaterial({ color });
 const box = (w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0) => {

@@ -224,8 +224,12 @@ multiplayer the server holds the race until the lights are green, so everybody s
 - A car never drives through the car ahead: it only gets past by winning a duel (or past a car that
   is losing time after a mistake). A pass never jumps over a third car.
 
-### 7.7c 3D view (test option)
-Options → "3D view (test)": the race is drawn in 3D with three.js (loaded only when the option is
+### 7.7c 3D views (test option)
+Options → race view: 2D (default), 3D chase, or 3D diorama. The diorama uses models from Kenney's
+Racing Kit (CC0, public/kenney/racing3d: grandstands, garages, pit office, barriers, start gantry,
+billboards, trees) on a dark background with a fixed tilted orthographic camera, like the kit's
+pictures; the road itself is drawn in the same style (the kit's road tiles do not fit our free track
+shapes). Following a car zooms in. The 3D chase view: the race is drawn in 3D with three.js (loaded only when the option is
 on). The 2D view keeps running underneath and works out every car's position; the 3D view draws the
 same track, scenery and cars: a tilted camera over the whole track, a chase camera behind a followed
 car. Cars, grandstands, garages, tyre stacks and trees are simple shapes made in code (no downloads).

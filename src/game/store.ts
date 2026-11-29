@@ -53,9 +53,16 @@ export interface Settings {
   cards: boolean;
   /** Skip qualifying: the grid is drawn at random. */
   skipQuali: boolean;
-  /** Test: draw the race in 3D. */
+  /** Test (older builds): draw the race in 3D. Replaced by `view`. */
   view3d?: boolean;
+  /** How the race is drawn: 2D from above, 3D with a chase camera, or a 3D diorama (Kenney style). */
+  view?: RaceViewMode;
 }
+
+export type RaceViewMode = '2d' | '3d' | 'diorama';
+
+/** The race view chosen in the options (older saved options: view3d). */
+export const raceView = (s: Settings): RaceViewMode => s.view ?? (s.view3d ? '3d' : '2d');
 // "-v3": the cards are on by default since build 3 (older saved options had them off)
 const SETTINGS_KEY = 'pitwall-settings-v3';
 

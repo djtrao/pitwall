@@ -1,7 +1,7 @@
 import { getLang, setLang, t } from '../i18n';
 import { BUILD } from '../version';
 import type { Season } from '../game/season';
-import { loadSeason, loadSettings, loadTeam, saveSettings } from '../game/store';
+import { loadSeason, loadSettings, loadTeam, raceView, saveSettings, type RaceViewMode } from '../game/store';
 import { TRACKS, type Track } from '../sim';
 import { $, esc, placeName, trackDesc } from '../ui/common';
 import { lastGame } from './multi';
@@ -61,7 +61,12 @@ export function menuScreen(app: HTMLElement, a: MenuActions): void {
           <h3>⚙️ ${t('mOptions')}</h3>
           <button class="opt${settings.cards ? ' on' : ''}" id="optcards"><b>${t('optCards')}</b><small>${t('optCardsHint')}</small></button>
           <button class="opt mt${settings.skipQuali ? ' on' : ''}" id="optskip"><b>${t('optSkipQuali')}</b><small>${t('optSkipQualiHint')}</small></button>
-          <button class="opt mt${settings.view3d ? ' on' : ''}" id="opt3d"><b>${t('opt3d')}</b><small>${t('opt3dHint')}</small></button>
+          <div class="mt"><b class="small">${t('optView')}</b>
+            <div class="seg viewpick" id="optview">${(['2d', '3d', 'diorama'] as const)
+              .map((v) => `<button data-view="${v}" class="${raceView(settings) === v ? 'on' : ''}">${t(v === '2d' ? 'view2d' : v === '3d' ? 'view3d' : 'viewDiorama')}</button>`)
+              .join('')}</div>
+            <small class="hint">${t('optViewHint')}</small>
+          </div>
         </div>
         <div class="panel quickpanel">
           <h3>🏎️ ${t('mQuickRace')}</h3>
@@ -84,10 +89,12 @@ export function menuScreen(app: HTMLElement, a: MenuActions): void {
       saveSettings({ ...settings, cards: !settings.cards });
       render();
     };
-    $('opt3d').onclick = () => {
-      saveSettings({ ...settings, view3d: !settings.view3d });
-      render();
-    };
+    $('optview').querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => {
+      b.onclick = () => {
+        saveSettings({ ...settings, view3d: undefined, view: b.dataset.view as RaceViewMode });
+        render();
+      };
+    });
     $('optskip').onclick = () => {
       saveSettings({ ...settings, skipQuali: !settings.skipQuali });
       render();
