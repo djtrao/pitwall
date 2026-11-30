@@ -56,11 +56,11 @@ export async function refreshGolden(timeoutMs = 3000): Promise<number | null> {
 }
 
 /** Admin: give the golden car to a car number (or nobody). Returns an error text or null. */
-export async function setGolden(pin: string, num: number | null): Promise<string | null> {
+export async function setGolden(num: number | null): Promise<string | null> {
   const base = serverHttp();
   if (!base) return 'no server';
   try {
-    const r = await fetch(`${base}/golden`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ pin, num }) });
+    const r = await fetch(`${base}/golden`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ num }) });
     const data = (await r.json()) as { num?: number | null; error?: string };
     if (!r.ok) return data.error ?? `error ${r.status}`;
     cached = data.num ?? null;

@@ -11,12 +11,10 @@ describe('golden car (admin)', () => {
     expect(parseGoldenNum('x')).toBeUndefined();
   });
 
-  it('needs the right PIN, and a PIN set on the server', () => {
-    expect(goldenPost(JSON.stringify({ pin: 'abc', num: 7 }), undefined)[0]).toBe(503);
-    expect(goldenPost(JSON.stringify({ pin: 'abd', num: 7 }), 'abc')[0]).toBe(403);
-    expect(goldenPost('not json', 'abc')[0]).toBe(400);
-    expect(goldenPost(JSON.stringify({ pin: 'abc', num: 150 }), 'abc')[0]).toBe(400);
-    expect(goldenPost(JSON.stringify({ pin: 'abc', num: 7 }), 'abc')).toEqual([200, 'ok', 7]);
-    expect(goldenPost(JSON.stringify({ pin: 'abc', num: null }), 'abc')).toEqual([200, 'ok', null]);
+  it('stores a car number or nobody, refuses anything else', () => {
+    expect(goldenPost('not json')[0]).toBe(400);
+    expect(goldenPost(JSON.stringify({ num: 150 }))[0]).toBe(400);
+    expect(goldenPost(JSON.stringify({ num: 7 }))).toEqual([200, 'ok', 7]);
+    expect(goldenPost(JSON.stringify({ num: null }))).toEqual([200, 'ok', null]);
   });
 });

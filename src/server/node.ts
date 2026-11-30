@@ -43,7 +43,7 @@ export function startServer(port = Number(process.env.PORT ?? 8787)) {
         let body = '';
         req.on('data', (d) => (body += d));
         req.on('end', () => {
-          const [status, msg, num] = goldenPost(body, process.env.ADMIN_PIN);
+          const [status, msg, num] = goldenPost(body);
           if (status !== 200) return send(status, { error: msg });
           golden = num ?? null;
           send(200, { num: golden });

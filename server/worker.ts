@@ -11,8 +11,6 @@ import { CORS, goldenPost } from '../src/server/golden';
 
 interface Env {
   ROOMS: DurableObjectNamespace;
-  /** Secret for the admin page (golden car), set with: wrangler secret put ADMIN_PIN */
-  ADMIN_PIN?: string;
 }
 
 /** The golden car number lives in one Durable Object of its own (named "config"). */
@@ -41,7 +39,7 @@ export class GameRoom {
 
   constructor(
     private state: DurableObjectState,
-    private env: Env,
+    _env: Env,
   ) {}
 
   async fetch(req: Request): Promise<Response> {
@@ -113,11 +111,8 @@ export class GameRoom {
   private async golden(req: Request): Promise<Response> {
     const json = (status: number, data: unknown) => new Response(JSON.stringify(data), { status, headers: { ...CORS, 'content-type': 'application/json' } });
     if (req.method === 'POST') {
-      const [status, msg, num] = goldenPost(await req.text(), this.env.ADMIN_PIN);
-      if (status !== 200) {
-        if (status === 403) await new Promise((r) => setTimeout(r, 800)); // slow down guessing
-        return json(status, { error: msg });
-      }
+      const [status, msg, num] = goldenPost(await req.text());
+      if (status !== 200) return json(status, { error: msg });
       await this.state.storage.put('golden', num);
       return json(200, { num });
     }

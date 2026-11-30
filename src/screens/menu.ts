@@ -31,15 +31,13 @@ function adminPanel(done: () => void): void {
       <p class="hint">${t('adminHint')}</p>
       <p>${t('adminNow')}: <b id="gnow">${now === null ? t('adminNobody') : `#${now}`}</b></p>
       <label for="gnum">${t('adminNum')}</label><input id="gnum" inputmode="numeric" maxlength="2" value="${now ?? ''}" />
-      <label for="gpin">${t('adminPin')}</label><input id="gpin" type="password" autocomplete="off" />
       <div class="row-between mt"><button class="big" id="gsave">${t('adminSave')}</button><button id="gnone">${t('adminNobody')}</button></div>
       <p class="hint" id="gmsg">${esc(msg)}</p>
       <button class="mt" id="gclose">${t('back')}</button>
     </div>`;
     const send = async (num: number | null) => {
-      const pin = (box.querySelector('#gpin') as HTMLInputElement).value;
-      const err = await setGolden(pin, num);
-      const text = !err ? '' : err === 'wrong PIN' ? t('adminWrongPin') : err.startsWith('no admin PIN') ? t('adminNoPin') : err === 'server not reachable' || err === 'no server' ? t('adminNoServer') : err;
+      const err = await setGolden(num);
+      const text = !err ? '' : err === 'server not reachable' || err === 'no server' ? t('adminNoServer') : err;
       show(err ? `⚠️ ${text}` : `✅ ${t('adminSaved')}`);
     };
     (box.querySelector('#gsave') as HTMLButtonElement).onclick = () => {
