@@ -401,3 +401,9 @@ button.dcard-pick.on { background: linear-gradient(160deg, #5a4a10, #2c2610); co
 .r-track #cv3 { position: absolute; inset: 0; width: 100%; height: 100% !important; border-radius: 12px; }
 .viewpick { display: flex; gap: 4px; margin: 4px 0 2px; }
 .viewpick button { flex: 1; font-size: 13px; padding: 6px 4px; }
+/* the golden car: a gold star next to the name */
+.gold { color: #ffd23f; text-shadow: 0 0 6px rgba(255, 210, 63, 0.8); margin-right: 2px; }
+/* admin page (golden car) */
+.modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+.modal-box { max-width: 380px; width: 100%; display: flex; flex-direction: column; gap: 4px; }
+.ver { cursor: default; }

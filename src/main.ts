@@ -13,6 +13,7 @@ import { localRace, raceScreen } from './screens/race';
 import { resultsScreen, seasonEndScreen } from './screens/results';
 import { teamScreen } from './screens/team';
 import { initSound, preload } from './ui/assets';
+import { refreshGolden } from './net/golden';
 
 preload();
 initSound();
@@ -37,6 +38,7 @@ function weekend(
 ) {
   const weather = generateWeather(track, makeRng(seed, 1), tuning);
   const settings = loadSettings();
+  void refreshGolden(); // who has the golden car: the answer is there by the time the race starts
   const startRace = (grid: CarSetup[]) => {
     const race = createRace({ seed, track, cars: grid, weather, tuning, startLights: true });
     top();

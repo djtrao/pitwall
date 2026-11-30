@@ -32,6 +32,7 @@ import {
   type Tyre,
   type Weather,
 } from '../sim';
+import { isGolden } from '../net/golden';
 import { $, esc, placeName, shortName, tyreIcon, tyreName } from '../ui/common';
 import { fullscreenButton, wireFullscreen } from '../ui/fullscreen';
 import { TrackView } from '../ui/trackview';
@@ -345,7 +346,7 @@ export function qualiScreen(app: HTMLElement, ctx: QualiContext, onDone: (grid: 
     }
     const car = current()?.car ?? mine[0];
     const target = phase === 'pick' || phase === 'done' || nextCorner >= points.length ? null : points[nextCorner].at;
-    tv.drawHotLap(Math.min(f, 1), car.color, String(car.num), wet, target, ctx.weather.quali);
+    tv.drawHotLap(Math.min(f, 1), car.color, String(car.num), wet, target, ctx.weather.quali, isGolden(car));
     requestAnimationFrame(frame);
   }
 

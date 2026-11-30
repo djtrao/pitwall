@@ -6,6 +6,7 @@ import { TRACKS, type Track } from '../sim';
 import { $, esc, placeName, trackDesc } from '../ui/common';
 import { lastGame } from './multi';
 import { soundButton, wireSound } from '../ui/assets';
+import { goldenNum, refreshGolden, setGolden } from '../net/golden';
 
 export interface MenuActions {
   startSeason: (races: number) => void;
@@ -19,8 +20,55 @@ export interface MenuActions {
 let races = 5;
 let quickTrack = TRACKS[0];
 
+/** Admin: who drives the golden car (a car number; every player's driver with it gets it). */
+function adminPanel(done: () => void): void {
+  const box = document.createElement('div');
+  box.className = 'modal';
+  const show = (msg = '') => {
+    const now = goldenNum();
+    box.innerHTML = `<div class="panel modal-box">
+      <h2>⭐ ${t('adminTitle')}</h2>
+      <p class="hint">${t('adminHint')}</p>
+      <p>${t('adminNow')}: <b id="gnow">${now === null ? t('adminNobody') : `#${now}`}</b></p>
+      <label for="gnum">${t('adminNum')}</label><input id="gnum" inputmode="numeric" maxlength="2" value="${now ?? ''}" />
+      <label for="gpin">${t('adminPin')}</label><input id="gpin" type="password" autocomplete="off" />
+      <div class="row-between mt"><button class="big" id="gsave">${t('adminSave')}</button><button id="gnone">${t('adminNobody')}</button></div>
+      <p class="hint" id="gmsg">${esc(msg)}</p>
+      <button class="mt" id="gclose">${t('back')}</button>
+    </div>`;
+    const send = async (num: number | null) => {
+      const pin = (box.querySelector('#gpin') as HTMLInputElement).value;
+      const err = await setGolden(pin, num);
+      const text = !err ? '' : err === 'wrong PIN' ? t('adminWrongPin') : err.startsWith('no admin PIN') ? t('adminNoPin') : err === 'server not reachable' || err === 'no server' ? t('adminNoServer') : err;
+      show(err ? `⚠️ ${text}` : `✅ ${t('adminSaved')}`);
+    };
+    (box.querySelector('#gsave') as HTMLButtonElement).onclick = () => {
+      const n = Number((box.querySelector('#gnum') as HTMLInputElement).value);
+      if (!Number.isInteger(n) || n < 2 || n > 99) return show('⚠️ 2–99');
+      void send(n);
+    };
+    (box.querySelector('#gnone') as HTMLButtonElement).onclick = () => void send(null);
+    (box.querySelector('#gclose') as HTMLButtonElement).onclick = () => {
+      box.remove();
+      done();
+    };
+  };
+  document.body.appendChild(box);
+  show();
+  // update only the "now" line (re-drawing would clear what is being typed)
+  void refreshGolden().then((n) => {
+    const el = box.querySelector('#gnow');
+    if (el) el.textContent = n === null ? t('adminNobody') : `#${n}`;
+  });
+}
+
 /** Main menu: your team, season, single race, multiplayer. */
 export function menuScreen(app: HTMLElement, a: MenuActions): void {
+  // who has the golden car may have changed: ask the server, redraw if it did
+  const before = goldenNum();
+  void refreshGolden().then((n) => {
+    if (n !== before && document.body.contains(app) && app.querySelector('.ver')) render();
+  });
   const render = () => {
     const team = loadTeam();
     const saved = loadSeason();
@@ -38,7 +86,7 @@ export function menuScreen(app: HTMLElement, a: MenuActions): void {
         <div class="panel teamcard" style="border-left:6px solid ${team.color}">
           <h3>${t('yourTeam')}</h3>
           <div class="tc-name">${esc(team.name)}</div>
-          ${team.drivers.map((d) => `<div class="tc-drv"><span class="chip" style="background:${team.color}"></span>#${d.num} ${esc(d.name)}</div>`).join('')}
+          ${team.drivers.map((d) => `<div class="tc-drv"><span class="chip" style="background:${team.color}"></span>${d.num === goldenNum() ? '<span class="gold">★</span>' : ''}#${d.num} ${esc(d.name)}</div>`).join('')}
           <button class="mt" id="edit">✏️ ${t('mEditTeam')}</button>
         </div>
         <div class="panel">
@@ -84,6 +132,18 @@ export function menuScreen(app: HTMLElement, a: MenuActions): void {
       };
     });
     wireSound(app);
+    // hidden admin page: tap the version number 5 times
+    let taps = 0;
+    let tapTimer = 0;
+    (app.querySelector('.ver') as HTMLElement).onclick = () => {
+      taps++;
+      clearTimeout(tapTimer);
+      tapTimer = window.setTimeout(() => (taps = 0), 1500);
+      if (taps >= 5) {
+        taps = 0;
+        adminPanel(render);
+      }
+    };
     $('edit').onclick = a.editTeam;
     $('optcards').onclick = () => {
       saveSettings({ ...settings, cards: !settings.cards });

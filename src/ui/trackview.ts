@@ -6,7 +6,8 @@
 import { DEFAULT_TUNING, makeRng, rand, type Car, type RaceState, type Track } from '../sim';
 import { img } from './assets';
 import { drawSafetyCar } from './sccar';
-import { CAR_WIDTH, drawF1 } from './f1car';
+import { CAR_WIDTH, drawF1, drawGolden } from './f1car';
+import { isGolden } from '../net/golden';
 
 /** A sprite placed next to the track (tribune, tent, tree, tyre stack ...). */
 interface Deco {
@@ -84,7 +85,7 @@ export class TrackView {
   /** Where each car was drawn last frame (world coordinates), for tapping a car. */
   private drawn: { id: string; p: [number, number] }[] = [];
   /** Cars and safety car of the last frame, for the 3D view (same world coordinates). */
-  frame3d: { cars: { id: string; x: number; y: number; a: number; color: string; num: number; mine: boolean; alpha: number }[]; sc: { x: number; y: number; a: number; look: 'silver' | 'green' } | null } = {
+  frame3d: { cars: { id: string; x: number; y: number; a: number; color: string; num: number; mine: boolean; alpha: number; golden: boolean }[]; sc: { x: number; y: number; a: number; look: 'silver' | 'green' } | null } = {
     cars: [],
     sc: null,
   };
@@ -419,7 +420,7 @@ export class TrackView {
    * An F1 car, nose along `angle`. The number is shown above your own cars, the safety car,
    * and every car when the camera is zoomed in.
    */
-  drawCar(x: number, y: number, color: string, label: string, highlight: boolean, alpha = 1, angle = 0, showLabel = highlight): void {
+  drawCar(x: number, y: number, color: string, label: string, highlight: boolean, alpha = 1, angle = 0, showLabel = highlight, golden = false): void {
     const c = this.ctx;
     const L = this.carLen;
     c.globalAlpha = alpha;
@@ -429,7 +430,8 @@ export class TrackView {
       c.fillStyle = 'rgba(255,255,255,0.32)';
       c.fill();
     }
-    drawF1(c, x, y, angle, L, color);
+    if (golden) drawGolden(c, x, y, angle, L, performance.now());
+    else drawF1(c, x, y, angle, L, color);
     if (showLabel || this.cam.z > 1.6) this.drawLabel(x, y, label, highlight);
     c.globalAlpha = 1;
   }
@@ -620,8 +622,9 @@ export class TrackView {
       // nose turned a little towards where the car is heading sideways
       const steer = car.status === 'running' ? (((target.get(car.id) ?? 0) - (this.lat.get(car.id) ?? 0)) / this.tw) * 0.6 : 0;
       const alpha = car.status === 'finished' ? 0.45 : 1;
-      this.drawCar(x, y, car.color, String(car.num), mine(car), alpha, this.heading(f) + steer);
-      this.frame3d.cars.push({ id: car.id, x, y, a: this.heading(f) + steer, color: car.color, num: car.num, mine: mine(car), alpha });
+      const gold = isGolden(car);
+      this.drawCar(x, y, car.color, String(car.num), mine(car), alpha, this.heading(f) + steer, mine(car), gold);
+      this.frame3d.cars.push({ id: car.id, x, y, a: this.heading(f) + steer, color: car.color, num: car.num, mine: mine(car), alpha, golden: gold });
     }
     if (race.safetyCar.active) {
       const lead = cars.filter((x) => x.status === 'running').reduce((m, x) => Math.max(m, dist(x)), -Infinity);
@@ -646,7 +649,7 @@ export class TrackView {
   }
 
   /** Hot Lap: one car alone, camera following it; the next braking point is highlighted. */
-  drawHotLap(f: number, color: string, label: string, wetness: number, nextAt: number | null, rain: number): void {
+  drawHotLap(f: number, color: string, label: string, wetness: number, nextAt: number | null, rain: number, golden = false): void {
     const c = this.ctx;
     const [px, py] = this.xy(f, 0);
     const k = 0.15;
@@ -669,7 +672,7 @@ export class TrackView {
       c.stroke();
       c.setLineDash([]);
     }
-    this.drawCar(px, py, color, label, true, 1, this.heading(f));
+    this.drawCar(px, py, color, label, true, 1, this.heading(f), true, golden);
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.drawRain(rain);
   }
