@@ -11,6 +11,7 @@ import { randomCode, validCode, type PhaseInfo, type PlayerInfo, type ServerMsg,
 import { applyCommand, generateWeather, makeRng, makeTuning, mpCardSlot, withCardPerks, type Car, type Command, type QualiRun, type RaceEvent, type RaceState } from '../sim';
 import { $, esc } from '../ui/common';
 import { briefingScreen } from './briefing';
+import { refreshGolden } from '../net/golden';
 import { cardsScreen } from './cards';
 import { qualiScreen } from './quali';
 import { raceScreen, type RaceSource } from './race';
@@ -334,6 +335,7 @@ export function multiplayerScreen(app: HTMLElement, back: () => void, joinCode?:
   }
 
   function briefingView(s: Season, key: string) {
+    void refreshGolden();
     stopScreen?.();
     stopScreen = null;
     remote = null;

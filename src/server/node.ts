@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { validCode, type ClientMsg, type ServerMsg } from '../net/protocol';
 import { Room } from './room';
+import { CORS, goldenPost } from './golden';
 
 export function startServer(port = Number(process.env.PORT ?? 8787)) {
   const rooms = new Map<string, Room>();
@@ -30,7 +31,27 @@ export function startServer(port = Number(process.env.PORT ?? 8787)) {
     return r;
   };
 
-  const http = createServer((_req, res) => {
+  let golden: number | null = null; // golden car number (in memory on this test server)
+  const http = createServer((req, res) => {
+    if (req.url === '/golden') {
+      const send = (status: number, data: unknown) => {
+        res.writeHead(status, { ...CORS, 'content-type': 'application/json' });
+        res.end(JSON.stringify(data));
+      };
+      if (req.method === 'OPTIONS') return send(204, {});
+      if (req.method === 'POST') {
+        let body = '';
+        req.on('data', (d) => (body += d));
+        req.on('end', () => {
+          const [status, msg, num] = goldenPost(body, process.env.ADMIN_PIN);
+          if (status !== 200) return send(status, { error: msg });
+          golden = num ?? null;
+          send(200, { num: golden });
+        });
+        return;
+      }
+      return send(200, { num: golden });
+    }
     res.writeHead(200, { 'content-type': 'text/plain', 'access-control-allow-origin': '*' });
     res.end('Pit Wall game server');
   });

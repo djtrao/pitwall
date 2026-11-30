@@ -207,18 +207,21 @@ export class Track3D {
     const f = this.tv.frame3d;
     const L = g.carLen;
     const seen = new Set<string>();
+    const glow = 0.25 + 0.25 * Math.sin((now / 1000) * 3);
     for (const c of f.cars) {
-      let m = this.cars.get(c.id);
+      const key = c.golden ? `${c.id}:gold` : c.id;
+      let m = this.cars.get(key);
       if (!m) {
-        m = f1Car(c.color);
-        this.cars.set(c.id, m);
+        m = c.golden ? goldCar() : f1Car(c.color);
+        this.cars.set(key, m);
         this.scene.add(m);
       }
+      if (c.golden) (m.userData.gold as THREE.MeshStandardMaterial).emissiveIntensity = glow;
       m.visible = true;
       m.scale.setScalar(L);
       m.position.set(c.x, 0, c.y);
       m.rotation.y = -c.a;
-      seen.add(c.id);
+      seen.add(key);
     }
     for (const [id, m] of this.cars) if (!seen.has(id)) m.visible = false;
     // safety car
@@ -393,6 +396,18 @@ function f1Car(color: string): THREE.Group {
     w.position.set(x, 0.085, z);
     g.add(w);
   }
+  return g;
+}
+
+/** The golden car in 3D: shiny metallic gold that glows softly (see net/golden.ts). */
+function goldCar(): THREE.Group {
+  const g = f1Car('#ffd23f');
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffc928, metalness: 0.85, roughness: 0.25, emissive: 0xffb000, emissiveIntensity: 0.3 });
+  g.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && (m.material as THREE.MeshLambertMaterial).color?.getHex() === new THREE.Color('#ffd23f').getHex()) m.material = gold;
+  });
+  g.userData.gold = gold;
   return g;
 }
 

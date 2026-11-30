@@ -6,13 +6,15 @@
  */
 import type { DuelOutcome } from '../sim';
 import { img } from './assets';
-import { drawF1 } from './f1car';
+import { drawF1, drawGolden } from './f1car';
 
 export type DuelScene = 'straight' | 'corner' | 'chicane';
 
 interface CarLook {
   color: string;
   num: number;
+  /** The golden car (see net/golden.ts). */
+  golden?: boolean;
 }
 
 type Pt = [number, number];
@@ -341,7 +343,7 @@ export class DuelView {
   private drawCar(x: number, y: number, angle: number, look: CarLook): void {
     const c = this.ctx;
     const L = this.roadWidth() * 0.62; // car length: about two cars fit side by side
-    const W = drawF1(c, x, y, angle, L, look.color);
+    const W = look.golden ? drawGolden(c, x, y, angle, L, performance.now()) : drawF1(c, x, y, angle, L, look.color);
     c.save();
     c.translate(x, y);
     c.rotate(angle);

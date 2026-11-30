@@ -38,3 +38,16 @@ jobs:
         run: |
           npm ci
           npx wrangler deploy
+      - name: Admin PIN for the golden car (optional repository secret ADMIN_PIN)
+        if: steps.check.outputs.ready == 'true'
+        working-directory: server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_PIN: ${{ secrets.ADMIN_PIN }}
+        run: |
+          if [ -z "$ADMIN_PIN" ]; then
+            echo "ADMIN_PIN is not set – the admin page cannot change the golden car yet."
+          else
+            printf '%s' "$ADMIN_PIN" | npx wrangler secret put ADMIN_PIN
+          fi

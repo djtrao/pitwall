@@ -25,6 +25,7 @@ import { pitRating, runPitGame } from '../ui/pitgame';
 import { TrackView } from '../ui/trackview';
 import { icon, play } from '../ui/assets';
 import { loadSettings, raceView } from '../game/store';
+import { isGolden } from '../net/golden';
 import type { Track3D } from '../ui/track3d';
 
 const TICK = 0.1; // real seconds per simulation tick (same as the server later)
@@ -346,7 +347,7 @@ export function raceScreen(app: HTMLElement, src: RaceSource, onDone: () => void
       const att = race.cars.find((c) => c.id === d.attacker)!;
       const def = race.cars.find((c) => c.id === d.defender)!;
       $('duelzone').classList.add('show');
-      dv.start(tv.sceneAt(d.at), { color: att.color, num: att.num }, { color: def.color, num: def.num });
+      dv.start(tv.sceneAt(d.at), { color: att.color, num: att.num, golden: isGolden(att) }, { color: def.color, num: def.num, golden: isGolden(def) });
       renderDuelChoices(d, attacking ? def : att);
     }
     const d = race.duels.find((x) => x.id === active!.id);
@@ -523,7 +524,7 @@ export function raceScreen(app: HTMLElement, src: RaceSource, onDone: () => void
       const followed = tv.followId === c.id ? ' follow' : '';
       const ask = isMine(c) && tv.followId !== c.id && askingFor(c) ? ' ask' : '';
       return `<tr class="${isMine(c) ? 'me' : ''}${followed}${ask}" data-follow="${c.id}"><td class="p">${i + 1}</td>
-        <td class="n"><span class="chip" style="background:${c.color}"></span><span class="tn">${c.num}</span><span class="nm">${esc(surname(c.name))}</span>${c.penalty ? `<span class="pen">+${c.penalty}s</span>` : ''}<span class="code">${shortName(c.name)}</span>${flag}</td>
+        <td class="n"><span class="chip" style="background:${c.color}"></span><span class="tn">${c.num}</span><span class="nm">${isGolden(c) ? '<span class="gold">★</span>' : ''}${esc(surname(c.name))}</span>${c.penalty ? `<span class="pen">+${c.penalty}s</span>` : ''}<span class="code">${shortName(c.name)}</span>${flag}</td>
         <td class="ty">${tyreIcon(c.tyre, true)}</td><td class="g">${gap}</td></tr>`;
     });
     setHTML($('tower'), `<table>${rows.join('')}</table>`);
@@ -672,7 +673,7 @@ function suggestTyre(c: Car): Tyre {
 function cardHTML(c: Car, i: number): string {
   return `<div class="dcard" id="card${i}" style="border-left-color:${c.color}">
     <div class="crow" data-act="follow" data-d="${i}">
-      <span class="cpos" id="cpos${i}">P${c.grid}</span><span class="cname" title="${esc(c.name)}">#${c.num} ${esc(surname(c.name))}</span>
+      <span class="cpos" id="cpos${i}">P${c.grid}</span><span class="cname" title="${esc(c.name)}">${isGolden(c) ? '<span class="gold">★</span>' : ''}#${c.num} ${esc(surname(c.name))}</span>
       <span class="cdmg" id="cdmg${i}"></span><span class="cty" id="cty${i}"></span>
       <span class="cfollow" id="cfollow${i}">🎥 <b>${t('camFollow')}</b></span>
     </div>

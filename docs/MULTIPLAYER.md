@@ -76,3 +76,15 @@ Das Spiel findet den Server auf dem Laptop von selbst.
 
 Der kostenlose Cloudflare-Plan reicht für viele Stunden Rennen pro Tag. Ein Raum ist nur aktiv,
 solange jemand verbunden ist.
+
+## Goldenes Auto: Admin-PIN einrichten
+
+Wer das goldene Auto fährt, stellst du im Spiel ein: im Hauptmenü **5× auf die Versionsnummer**
+(z. B. „v8“) tippen, Autonummer und Admin-PIN eingeben, **Speichern**.
+
+Den PIN legst du einmal selbst fest (nicht in einen Chat schreiben):
+
+1. Im Repository: **Settings** → **Secrets and variables** → **Actions** → Reiter **Secrets**
+   → **New repository secret**: Name `ADMIN_PIN`, Wert = dein PIN (z. B. 6 oder mehr Zeichen).
+2. Reiter **Actions** → **Deploy game server (Cloudflare)** → **Run workflow**. Danach kennt der
+   Server den PIN. Wenn du den PIN änderst, diesen Schritt wiederholen.

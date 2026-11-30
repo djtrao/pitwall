@@ -235,6 +235,18 @@ same track, scenery and cars: a tilted camera over the whole track, a chase came
 car. Cars, grandstands, garages, tyre stacks and trees are simple shapes made in code (no downloads).
 Off by default; easy to remove again if it is not wanted.
 
+### 7.7d The golden car
+Like the yellow jersey in cycling: one special car in gold (sleeker shape, a shine moving across
+it, a pulsing golden glow, sparkles behind it, glowing LED strip on the rear wing, gold star next to
+the name in the timing tower and on the driver card; metallic gold in 3D). Only looks, no advantage.
+- Who has it: the admin enters a car number. Every player driver with that number drives the golden
+  car (AI drivers never), in single player and multiplayer.
+- The number is stored on the game server (Cloudflare worker, GET/POST /golden). Phones ask on the
+  main menu and at the start of every race weekend, so a change counts from the next race without a
+  restart; offline the last answer is kept.
+- Admin page: tap the version number on the main menu 5 times. Saving needs the admin PIN, a
+  server secret (GitHub repository secret ADMIN_PIN, set on Cloudflare by the deploy workflow).
+
 ### 7.8 Options: driver cards and skipping qualifying
 Two switches in the main menu (saved on the phone). The driver cards are on by default; in
 multiplayer the host switches them on or off in the lobby (each player picks on their own phone,
