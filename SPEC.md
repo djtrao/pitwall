@@ -244,8 +244,8 @@ the name in the timing tower and on the driver card; metallic gold in 3D). Only 
 - The number is stored on the game server (Cloudflare worker, GET/POST /golden). Phones ask on the
   main menu and at the start of every race weekend, so a change counts from the next race without a
   restart; offline the last answer is kept.
-- Admin page: tap the version number on the main menu 5 times. Saving needs the admin PIN, a
-  server secret (GitHub repository secret ADMIN_PIN, set on Cloudflare by the deploy workflow).
+- Admin page: tap the version number on the main menu 5 times. No PIN (the page is hidden and the
+  golden car is only looks).
 
 ### 7.8 Options: driver cards and skipping qualifying
 Two switches in the main menu (saved on the phone). The driver cards are on by default; in
