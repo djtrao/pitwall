@@ -6,7 +6,7 @@ import { TRACKS, type Track } from '../sim';
 import { $, esc, placeName, trackDesc } from '../ui/common';
 import { lastGame } from './multi';
 import { soundButton, wireSound } from '../ui/assets';
-import { goldenNum, refreshGolden, setGolden } from '../net/golden';
+import { goldenNums, parseNumList, refreshGolden, setGolden } from '../net/golden';
 
 export interface MenuActions {
   startSeason: (races: number) => void;
@@ -20,32 +20,35 @@ export interface MenuActions {
 let races = 5;
 let quickTrack = TRACKS[0];
 
-/** Admin: who drives the golden car (a car number; every player's driver with it gets it). */
+/** "#7, #27" or "Nobody". */
+const numsText = (nums: number[]) => (nums.length ? nums.map((n) => `#${n}`).join(', ') : t('adminNobody'));
+
+/** Admin: who drives a golden car (car numbers; every player's driver with one of them gets one). */
 function adminPanel(done: () => void): void {
   const box = document.createElement('div');
   box.className = 'modal';
   const show = (msg = '') => {
-    const now = goldenNum();
+    const now = goldenNums();
     box.innerHTML = `<div class="panel modal-box">
       <h2>⭐ ${t('adminTitle')}</h2>
       <p class="hint">${t('adminHint')}</p>
-      <p>${t('adminNow')}: <b id="gnow">${now === null ? t('adminNobody') : `#${now}`}</b></p>
-      <label for="gnum">${t('adminNum')}</label><input id="gnum" inputmode="numeric" maxlength="2" value="${now ?? ''}" />
+      <p>${t('adminNow')}: <b id="gnow">${numsText(now)}</b></p>
+      <label for="gnum">${t('adminNum')}</label><input id="gnum" inputmode="numeric" placeholder="7, 27, 44" value="${now.join(', ')}" />
       <div class="row-between mt"><button class="big" id="gsave">${t('adminSave')}</button><button id="gnone">${t('adminNobody')}</button></div>
       <p class="hint" id="gmsg">${esc(msg)}</p>
       <button class="mt" id="gclose">${t('back')}</button>
     </div>`;
-    const send = async (num: number | null) => {
-      const err = await setGolden(num);
+    const send = async (nums: number[]) => {
+      const err = await setGolden(nums);
       const text = !err ? '' : err === 'server not reachable' || err === 'no server' ? t('adminNoServer') : err;
       show(err ? `⚠️ ${text}` : `✅ ${t('adminSaved')}`);
     };
     (box.querySelector('#gsave') as HTMLButtonElement).onclick = () => {
-      const n = Number((box.querySelector('#gnum') as HTMLInputElement).value);
-      if (!Number.isInteger(n) || n < 2 || n > 99) return show('⚠️ 2–99');
-      void send(n);
+      const nums = parseNumList((box.querySelector('#gnum') as HTMLInputElement).value);
+      if (!nums) return show(`⚠️ ${t('adminBadNums')}`);
+      void send(nums);
     };
-    (box.querySelector('#gnone') as HTMLButtonElement).onclick = () => void send(null);
+    (box.querySelector('#gnone') as HTMLButtonElement).onclick = () => void send([]);
     (box.querySelector('#gclose') as HTMLButtonElement).onclick = () => {
       box.remove();
       done();
@@ -56,16 +59,16 @@ function adminPanel(done: () => void): void {
   // update only the "now" line (re-drawing would clear what is being typed)
   void refreshGolden().then((n) => {
     const el = box.querySelector('#gnow');
-    if (el) el.textContent = n === null ? t('adminNobody') : `#${n}`;
+    if (el) el.textContent = numsText(n);
   });
 }
 
 /** Main menu: your team, season, single race, multiplayer. */
 export function menuScreen(app: HTMLElement, a: MenuActions): void {
   // who has the golden car may have changed: ask the server, redraw if it did
-  const before = goldenNum();
+  const before = goldenNums().join(',');
   void refreshGolden().then((n) => {
-    if (n !== before && document.body.contains(app) && app.querySelector('.ver')) render();
+    if (n.join(',') !== before && document.body.contains(app) && app.querySelector('.ver')) render();
   });
   const render = () => {
     const team = loadTeam();
@@ -84,7 +87,7 @@ export function menuScreen(app: HTMLElement, a: MenuActions): void {
         <div class="panel teamcard" style="border-left:6px solid ${team.color}">
           <h3>${t('yourTeam')}</h3>
           <div class="tc-name">${esc(team.name)}</div>
-          ${team.drivers.map((d) => `<div class="tc-drv"><span class="chip" style="background:${team.color}"></span>${d.num === goldenNum() ? '<span class="gold">★</span>' : ''}#${d.num} ${esc(d.name)}</div>`).join('')}
+          ${team.drivers.map((d) => `<div class="tc-drv"><span class="chip" style="background:${team.color}"></span>${goldenNums().includes(d.num) ? '<span class="gold">★</span>' : ''}#${d.num} ${esc(d.name)}</div>`).join('')}
           <button class="mt" id="edit">✏️ ${t('mEditTeam')}</button>
         </div>
         <div class="panel">

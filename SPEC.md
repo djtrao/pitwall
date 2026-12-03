@@ -236,12 +236,12 @@ car. Cars, grandstands, garages, tyre stacks and trees are simple shapes made in
 Off by default; easy to remove again if it is not wanted.
 
 ### 7.7d The golden car
-Like the yellow jersey in cycling: one special car in gold (sleeker shape, a shine moving across
+Like the yellow jersey in cycling: a special car in gold (sleeker shape, a shine moving across
 it, a pulsing golden glow, sparkles behind it, glowing LED strip on the rear wing, gold star next to
 the name in the timing tower and on the driver card; metallic gold in 3D). Only looks, no advantage.
-- Who has it: the admin enters a car number. Every player driver with that number drives the golden
-  car (AI drivers never), in single player and multiplayer.
-- The number is stored on the game server (Cloudflare worker, GET/POST /golden). Phones ask on the
+- Who has it: the admin enters one or more car numbers (up to 12). Every player driver with one of
+  them drives a golden car (AI drivers never), in single player and multiplayer.
+- The numbers are stored on the game server (Cloudflare worker, GET/POST /golden). Phones ask on the
   main menu and at the start of every race weekend, so a change counts from the next race without a
   restart; offline the last answer is kept.
 - Admin page: tap the version number on the main menu 5 times. No PIN (the page is hidden and the

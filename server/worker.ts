@@ -7,7 +7,7 @@
  */
 import { Room } from '../src/server/room';
 import { validCode, type ClientMsg, type ServerMsg } from '../src/net/protocol';
-import { CORS, goldenPost } from '../src/server/golden';
+import { CORS, goldenAnswer, goldenPost, storedNums } from '../src/server/golden';
 
 interface Env {
   ROOMS: DurableObjectNamespace;
@@ -107,15 +107,15 @@ export class GameRoom {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  /** Golden car number (only in the "config" object). */
+  /** Golden car numbers (only in the "config" object). */
   private async golden(req: Request): Promise<Response> {
     const json = (status: number, data: unknown) => new Response(JSON.stringify(data), { status, headers: { ...CORS, 'content-type': 'application/json' } });
     if (req.method === 'POST') {
-      const [status, msg, num] = goldenPost(await req.text());
-      if (status !== 200) return json(status, { error: msg });
-      await this.state.storage.put('golden', num);
-      return json(200, { num });
+      const [status, msg, nums] = goldenPost(await req.text());
+      if (status !== 200 || !nums) return json(status, { error: msg });
+      await this.state.storage.put('golden', nums);
+      return json(200, goldenAnswer(nums));
     }
-    return json(200, { num: (await this.state.storage.get<number | null>('golden')) ?? null });
+    return json(200, goldenAnswer(storedNums(await this.state.storage.get('golden'))));
   }
 }

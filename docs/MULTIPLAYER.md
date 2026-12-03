@@ -80,5 +80,6 @@ solange jemand verbunden ist.
 ## Goldenes Auto vergeben
 
 Wer das goldene Auto fährt, stellst du im Spiel ein: im Hauptmenü **5× auf die Versionsnummer**
-(z. B. „v9“) tippen, Autonummer eingeben, **Speichern** (oder **Niemand**). Es gibt keinen PIN:
+(z. B. „v10“) tippen, eine oder mehrere Autonummern eingeben (mit Komma getrennt, z. B. `7, 27`),
+**Speichern** (oder **Niemand**). Es gibt keinen PIN:
 die Seite ist versteckt, und das goldene Auto ist nur Optik.
